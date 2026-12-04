@@ -23,6 +23,10 @@ class AppConfig {
   /// Sepolia testnet. "prod" still points here: testnet only, never mainnet.
   static const int sepoliaChainId = 11155111;
 
+  /// MessageBoard contract deployed on Sepolia (public, not a secret).
+  static const String messageBoardAddress =
+      '0xbe67Ff625Fe6319d17ed12D6Dc39eE3b7aB7D7a5';
+
   final Flavor flavor;
   final String appName;
   final String rpcUrl;

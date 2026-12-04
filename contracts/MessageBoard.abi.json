@@ -1,0 +1,18 @@
+[
+  {"type":"function","name":"MAX_LENGTH","stateMutability":"view","inputs":[],"outputs":[{"name":"","type":"uint256"}]},
+  {"type":"function","name":"messageCount","stateMutability":"view","inputs":[],"outputs":[{"name":"","type":"uint256"}]},
+  {"type":"function","name":"getMessages","stateMutability":"view",
+   "inputs":[{"name":"offset","type":"uint256"},{"name":"limit","type":"uint256"}],
+   "outputs":[{"name":"page","type":"tuple[]","components":[
+     {"name":"author","type":"address"},
+     {"name":"text","type":"string"},
+     {"name":"timestamp","type":"uint256"}]}]},
+  {"type":"function","name":"postMessage","stateMutability":"nonpayable","inputs":[{"name":"text","type":"string"}],"outputs":[]},
+  {"type":"event","name":"MessagePosted","anonymous":false,"inputs":[
+     {"name":"id","type":"uint256","indexed":true},
+     {"name":"author","type":"address","indexed":true},
+     {"name":"text","type":"string","indexed":false},
+     {"name":"timestamp","type":"uint256","indexed":false}]},
+  {"type":"error","name":"EmptyMessage","inputs":[]},
+  {"type":"error","name":"MessageTooLong","inputs":[{"name":"length","type":"uint256"},{"name":"max","type":"uint256"}]}
+]
