@@ -1,0 +1,66 @@
+/// Which build variant is running.
+enum Flavor { dev, staging, prod }
+
+/// Per-flavor settings. Created once in each `main_*.dart` and passed to
+/// `bootstrap`. Immutable.
+///
+/// Secrets and URLs come from `--dart-define` at build time, never from
+/// committed code. Example:
+///   flutter run --flavor dev -t lib/main_dev.dart \
+///     --dart-define=RPC_URL=https://eth-sepolia.g.alchemy.com/v2/YOUR_KEY \
+///     --dart-define=REOWN_PROJECT_ID=YOUR_ID
+class AppConfig {
+  const AppConfig({
+    required this.flavor,
+    required this.appName,
+    required this.rpcUrl,
+    required this.apiBaseUrl,
+    required this.reownProjectId,
+    required this.certificatePinningEnabled,
+    this.chainId = sepoliaChainId,
+  });
+
+  /// Sepolia testnet. "prod" still points here: testnet only, never mainnet.
+  static const int sepoliaChainId = 11155111;
+
+  final Flavor flavor;
+  final String appName;
+  final String rpcUrl;
+  final String apiBaseUrl;
+  final String reownProjectId;
+  final bool certificatePinningEnabled;
+  final int chainId;
+
+  bool get isDev => flavor == Flavor.dev;
+
+  /// Dev: Android emulator reaches the host machine at 10.0.2.2.
+  factory AppConfig.dev() => const AppConfig(
+    flavor: Flavor.dev,
+    appName: 'Etched Dev',
+    rpcUrl: String.fromEnvironment('RPC_URL'),
+    apiBaseUrl: String.fromEnvironment(
+      'API_BASE_URL',
+      defaultValue: 'http://10.0.2.2:3000',
+    ),
+    reownProjectId: String.fromEnvironment('REOWN_PROJECT_ID'),
+    certificatePinningEnabled: false,
+  );
+
+  factory AppConfig.staging() => const AppConfig(
+    flavor: Flavor.staging,
+    appName: 'Etched Staging',
+    rpcUrl: String.fromEnvironment('RPC_URL'),
+    apiBaseUrl: String.fromEnvironment('API_BASE_URL'),
+    reownProjectId: String.fromEnvironment('REOWN_PROJECT_ID'),
+    certificatePinningEnabled: true,
+  );
+
+  factory AppConfig.prod() => const AppConfig(
+    flavor: Flavor.prod,
+    appName: 'Etched',
+    rpcUrl: String.fromEnvironment('RPC_URL'),
+    apiBaseUrl: String.fromEnvironment('API_BASE_URL'),
+    reownProjectId: String.fromEnvironment('REOWN_PROJECT_ID'),
+    certificatePinningEnabled: true,
+  );
+}

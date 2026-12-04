@@ -1,0 +1,27 @@
+# OS / editor
+.DS_Store
+.idea/
+*.iml
+
+# Secrets — never commit
+.env
+.env.*
+!.env.example
+key.properties
+*.jks
+*.keystore
+google-services.json
+GoogleService-Info.plist
+
+# Flutter app (apps/mobile)
+apps/mobile/.dart_tool/
+apps/mobile/build/
+apps/mobile/coverage/
+apps/mobile/android/.gradle/
+apps/mobile/android/local.properties
+apps/mobile/android/app/google-services.json
+
+# NestJS API (apps/api)
+apps/api/node_modules/
+apps/api/dist/
+apps/api/coverage/
