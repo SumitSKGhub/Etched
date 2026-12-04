@@ -1,9 +1,9 @@
-# CLAUDE.md — Chain Board (Flutter dApp)
+# CLAUDE.md — etched (Flutter dApp)
 
 Read this file first, then `PRD.md`. This file says HOW to work; the PRD says WHAT to build.
 
 ## 1. Project in one paragraph
-Chain Board is a Flutter mobile dApp on the Ethereum **Sepolia testnet**. Users connect a crypto wallet, sign in with Ethereum (SIWE), read their balance, post messages to a small smart contract, and send a test ERC-20 token. It is a portfolio project that also closes specific resume gaps (testing, CI/CD, monitoring, release management, security, Bloc, offline storage, clean architecture). **Testnet only. Never mainnet. Never real funds.** The repo is a **monorepo**: the Flutter app (`apps/mobile`), a small NestJS SIWE API (`apps/api`), the Solidity contract (`contracts/`) and docs. The API has **no database** in the MVP: nonces are kept in memory (see section 11).
+etched is a Flutter mobile dApp on the Ethereum **Sepolia testnet**. Users connect a crypto wallet, sign in with Ethereum (SIWE), read their balance, post messages to a small smart contract, and send a test ERC-20 token. It is a portfolio project that also closes specific resume gaps (testing, CI/CD, monitoring, release management, security, Bloc, offline storage, clean architecture). **Testnet only. Never mainnet. Never real funds.** The repo is a **monorepo**: the Flutter app (`apps/mobile`), a small NestJS SIWE API (`apps/api`), the Solidity contract (`contracts/`) and docs. The API has **no database** in the MVP: nonces are kept in memory (see section 11).
 
 ## 2. How we work (learning mode — important)
 The developer wants to LEARN the concepts and the structure while building. For every stage in `PRD.md`:
@@ -37,7 +37,7 @@ Dependency rule: `presentation → domain ← data`. Never import `data` from `p
 
 ### Repository layout (monorepo)
 ```
-chain-board/
+etched/
   apps/
     mobile/        # Flutter app (everything in sections 4-9 lives here)
     api/           # NestJS SIWE service (section 11)

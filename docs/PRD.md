@@ -1,4 +1,4 @@
-# PRD — Chain Board (Flutter dApp MVP)
+# PRD — etched (Flutter dApp MVP)
 
 ## 1. Purpose
 Build a small but production-style blockchain mobile app that:
@@ -19,7 +19,7 @@ Primary user: someone with a crypto wallet app (e.g. MetaMask) on their phone.
 - As a user, I can connect my wallet so the app knows my address.
 - As a user, I can sign in by signing a message, without a password.
 - As a user, I can see my Sepolia ETH balance and the connected network.
-- As a user, I can post a short message to an on-chain board and read other people's messages.
+- As a user, I can post a short message to an on-etched and read other people's messages.
 - As a user, I can send a test ERC-20 token to another address and watch the transaction status.
 - As a user, I can see my recent transactions even when offline.
 - As a user, sensitive actions need my fingerprint/face.
@@ -79,7 +79,7 @@ Primary user: someone with a crypto wallet app (e.g. MetaMask) on their phone.
 
 **Repository:** one monorepo.
 ```
-chain-board/
+etched/
   apps/mobile/   # Flutter
   apps/api/      # NestJS SIWE service
   contracts/     # MessageBoard.sol
