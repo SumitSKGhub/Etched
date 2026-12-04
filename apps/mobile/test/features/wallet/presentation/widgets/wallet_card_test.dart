@@ -44,7 +44,7 @@ void main() {
     verify(() => bloc.add(const WalletConnectRequested())).called(1);
   });
 
-  testWidgets('Connected: shows short address, network and Disconnect', (
+  testWidgets('Connected: shows full address, network and Disconnect', (
     tester,
   ) async {
     const address = '0xD0c3D1FaCCa4Aed6B0000000000000000000Aed6B';
@@ -53,7 +53,7 @@ void main() {
       const WalletConnected(WalletSession(address: address, chainId: 11155111)),
     );
 
-    expect(find.text('0xD0c3…ed6B'), findsOneWidget);
+    expect(find.text(address), findsOneWidget);
     expect(find.text('Network: Sepolia'), findsOneWidget);
 
     await tester.tap(find.text('Disconnect'));

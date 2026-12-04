@@ -109,9 +109,11 @@ class _AddressRow extends StatelessWidget {
     return Row(
       children: [
         Expanded(
+          // Full address, wrapped onto two lines on narrow screens.
           child: Text(
-            shortAddress(address),
-            style: Theme.of(context).textTheme.titleMedium,
+            address,
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(fontFamily: 'monospace'),
           ),
         ),
         IconButton(
