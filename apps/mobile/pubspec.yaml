@@ -21,7 +21,7 @@ dependencies:
 
   #blockchain
   web3dart: ^3.0.3
-  reown_appkit: ^1.9.0
+  reown_appkit: ^1.9.1
   convert: ^3.1.2
   crypto: ^3.0.8
 
@@ -29,7 +29,7 @@ dependencies:
   dio: ^5.11.1
 
   #security
-  flutter_secure_storage: ^11.2.0
+  flutter_secure_storage: ^10.3.4
   local_auth: ^3.0.2
 
   #offline storage
