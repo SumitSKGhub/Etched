@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../core/config/app_config.dart';
 import '../core/di/service_locator.dart';
+import '../features/wallet/presentation/widgets/wallet_card.dart';
 
-/// Placeholder landing screen. Real screens arrive feature by feature.
+/// Landing screen. Feature cards get added here as features are built.
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
 
@@ -12,7 +13,10 @@ class HomePage extends StatelessWidget {
     final config = sl<AppConfig>();
     return Scaffold(
       appBar: AppBar(title: Text(config.appName)),
-      body: Center(child: Text('Flavor: ${config.flavor.name}')),
+      body: const Padding(
+        padding: EdgeInsets.all(16),
+        child: Column(children: [WalletCard()]),
+      ),
     );
   }
 }
