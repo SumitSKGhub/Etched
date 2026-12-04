@@ -1,11 +1,14 @@
+import 'package:bloc/bloc.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'app/app.dart';
+import 'core/bloc/app_bloc_observer.dart';
 import 'core/config/app_config.dart';
+import 'core/di/service_locator.dart';
 
-/// Shared startup for every flavor. Later steps add DI, BlocObserver and
-/// crash reporting here, so all flavors boot the same way.
+/// Shared startup for every flavor. Later steps add crash reporting and
+/// feature registrations here, so all flavors boot the same way.
 Future<void> bootstrap(AppConfig config) async {
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -21,6 +24,9 @@ Future<void> bootstrap(AppConfig config) async {
     // TODO(stage-8): report to Crashlytics.
     return true;
   };
+
+  Bloc.observer = AppBlocObserver();
+  setupLocator(config);
 
   runApp(EtchedApp(config: config));
 }
