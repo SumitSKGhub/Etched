@@ -6,6 +6,7 @@ import 'package:etched/features/wallet/presentation/bloc/wallet_event.dart';
 import 'package:etched/features/wallet/presentation/bloc/wallet_state.dart';
 import 'package:etched/features/wallet/presentation/widgets/wallet_card.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -57,6 +58,38 @@ void main() {
 
     await tester.tap(find.text('Disconnect'));
     verify(() => bloc.add(const WalletDisconnectRequested())).called(1);
+  });
+
+  testWidgets('Connected: copy button puts the FULL address on the clipboard', (
+    tester,
+  ) async {
+    const address = '0xD0c3D1FaCCa4Aed6B0000000000000000000Aed6B';
+    String? copied;
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        if (call.method == 'Clipboard.setData') {
+          copied = (call.arguments as Map)['text'] as String;
+        }
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+        SystemChannels.platform,
+        null,
+      ),
+    );
+    await pump(
+      tester,
+      const WalletConnected(WalletSession(address: address, chainId: 11155111)),
+    );
+
+    await tester.tap(find.byTooltip('Copy address'));
+    await tester.pump();
+
+    expect(copied, address);
+    expect(find.text('Address copied'), findsOneWidget);
   });
 
   testWidgets('WrongNetwork: tells the user to switch to Sepolia', (

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../bloc/wallet_bloc.dart';
@@ -23,16 +24,22 @@ class WalletCard extends StatelessWidget {
         }
       },
       builder: (context, state) {
-        return Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Wallet', style: Theme.of(context).textTheme.titleMedium),
-                const SizedBox(height: 12),
-                ..._content(context, state),
-              ],
+        return SizedBox(
+          width: double.infinity,
+          child: Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Wallet',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 12),
+                  ..._content(context, state),
+                ],
+              ),
             ),
           ),
         );
@@ -58,7 +65,7 @@ class WalletCard extends StatelessWidget {
         ),
       ],
       WalletConnected(:final session) => [
-        Text(shortAddress(session.address)),
+        _AddressRow(address: session.address),
         Text('Network: ${chainName(session.chainId)}'),
         const SizedBox(height: 12),
         OutlinedButton(
@@ -67,7 +74,7 @@ class WalletCard extends StatelessWidget {
         ),
       ],
       WalletWrongNetwork(:final session) => [
-        Text(shortAddress(session.address)),
+        _AddressRow(address: session.address),
         Text(
           'Wrong network: ${chainName(session.chainId)}. '
           'Switch your wallet to Sepolia.',
@@ -88,5 +95,37 @@ class WalletCard extends StatelessWidget {
         ),
       ],
     };
+  }
+}
+
+/// Short address plus a button that copies the full address.
+class _AddressRow extends StatelessWidget {
+  const _AddressRow({required this.address});
+
+  final String address;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: Text(
+            shortAddress(address),
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+        ),
+        IconButton(
+          tooltip: 'Copy address',
+          icon: const Icon(Icons.copy, size: 18),
+          onPressed: () async {
+            await Clipboard.setData(ClipboardData(text: address));
+            if (!context.mounted) return;
+            ScaffoldMessenger.of(context)
+              ..hideCurrentSnackBar()
+              ..showSnackBar(const SnackBar(content: Text('Address copied')));
+          },
+        ),
+      ],
+    );
   }
 }
