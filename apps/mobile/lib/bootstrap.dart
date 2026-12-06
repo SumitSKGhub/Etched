@@ -1,12 +1,17 @@
+import 'dart:async';
+
 import 'package:bloc/bloc.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import 'package:hive_ce_flutter/hive_ce_flutter.dart';
+
 import 'app/app.dart';
+import 'app/monitoring_bloc_observer.dart';
 import 'app/navigator_key.dart';
-import 'core/bloc/app_bloc_observer.dart';
 import 'core/config/app_config.dart';
 import 'core/di/service_locator.dart';
+import 'core/monitoring/monitoring.dart';
 
 /// Shared startup for every flavor. Later steps add crash reporting and
 /// feature registrations here, so all flavors boot the same way.
@@ -22,22 +27,43 @@ Future<void> bootstrap(AppConfig config) async {
     );
   }
 
+  // Crash reporting, analytics and remote flags. Falls back to no-ops when
+  // Firebase is not configured, so the app still runs without it.
+  final monitoring = await Monitoring.initialize();
+
   // Errors thrown inside Flutter's framework (build, layout, paint).
   FlutterError.onError = (details) {
     FlutterError.presentError(details);
-    // TODO(stage-8): report to Crashlytics.
+    monitoring.crashReporter.recordError(
+      details.exception,
+      details.stack,
+      fatal: true,
+    );
   };
 
   // Errors outside the framework (async code, platform channels).
   PlatformDispatcher.instance.onError = (error, stack) {
-    debugPrint('Uncaught error: $error\n$stack');
-    // TODO(stage-8): report to Crashlytics.
+    // Type only: an error's text can carry request details. The stack is
+    // useful while developing and is only printed in debug builds.
+    debugPrint('Uncaught error: ${error.runtimeType}');
+    if (kDebugMode) debugPrintStack(stackTrace: stack);
+    monitoring.crashReporter.recordError(error, stack, fatal: true);
     return true;
   };
 
-  Bloc.observer = AppBlocObserver();
+  // Local storage for the offline transaction history.
+  await Hive.initFlutter();
+
+  Bloc.observer = MonitoringBlocObserver(
+    analytics: monitoring.analytics,
+    crashReporter: monitoring.crashReporter,
+  );
+  // Fetch remote flags in the background; defaults apply until it returns.
+  unawaited(monitoring.flags.refresh());
+
   setupLocator(
     config,
+    monitoring: monitoring,
     contextProvider: () {
       final overlay = rootNavigatorKey.currentState?.overlay;
       if (overlay == null) {

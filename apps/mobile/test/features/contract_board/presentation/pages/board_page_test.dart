@@ -23,7 +23,7 @@ class MockWalletBloc extends MockBloc<WalletEvent, WalletState>
 
 final message = BoardMessage(
   id: 1,
-  author: '0xD0c3D1FaCCa4Aed6B0000000000000000000Aed6B',
+  author: '0xfB6916095ca1df60bB79Ce92cE3Ea74c37c5d359',
   text: 'gm sepolia',
   timestamp: DateTime.fromMillisecondsSinceEpoch(1700000000000),
 );
@@ -118,7 +118,8 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('Post'));
 
-    verify(() => board.add(const BoardMessageSubmitted('hello'))).called(1);
+    verify(() => board.add(const BoardMessageSubmitted('hello', from: '0xaaa')))
+        .called(1);
   });
 
   testWidgets('over 280 bytes: counter shows and Post stays disabled', (

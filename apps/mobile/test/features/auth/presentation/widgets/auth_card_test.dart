@@ -12,7 +12,7 @@ import 'package:mocktail/mocktail.dart';
 
 class MockAuthBloc extends MockBloc<AuthEvent, AuthState> implements AuthBloc {}
 
-const wallet = '0xD0c3D1FaCCa4Aed6B0000000000000000000Aed6B';
+const wallet = '0xfB6916095ca1df60bB79Ce92cE3Ea74c37c5d359';
 
 void main() {
   late MockAuthBloc bloc;

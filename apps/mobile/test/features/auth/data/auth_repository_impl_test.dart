@@ -16,7 +16,7 @@ class MockTokenStore extends Mock implements TokenStore {}
 
 class MockWallet extends Mock implements WalletRepository {}
 
-const address = '0xD0c3D1FaCCa4Aed6B0000000000000000000Aed6B';
+const address = '0xfB6916095ca1df60bB79Ce92cE3Ea74c37c5d359';
 const signature = '0xsig';
 
 DioException httpError(int? status, [Object? body]) => DioException(

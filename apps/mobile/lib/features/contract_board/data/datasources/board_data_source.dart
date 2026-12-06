@@ -1,5 +1,5 @@
 import '../../domain/entities/board_message.dart';
-import '../../domain/entities/transaction_status.dart';
+import '../../../../core/chain/transaction_status.dart';
 
 /// Talks to the MessageBoard contract. May throw network/RPC exceptions;
 /// the repository maps them to Failures.

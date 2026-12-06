@@ -9,7 +9,7 @@ void main() {
   final issued = DateTime.utc(2026, 12, 6, 12);
 
   String build() => builder.build(
-    address: '0xD0c3D1FaCCa4Aed6B0000000000000000000Aed6B',
+    address: '0xfB6916095ca1df60bB79Ce92cE3Ea74c37c5d359',
     chainId: 11155111,
     nonce: 'abc12345',
     issuedAt: issued,
@@ -21,13 +21,13 @@ void main() {
       lines[0],
       'localhost wants you to sign in with your Ethereum account:',
     );
-    expect(lines[1], '0xD0c3D1FaCCa4Aed6B0000000000000000000Aed6B');
+    expect(lines[1], '0xfB6916095ca1df60bB79Ce92cE3Ea74c37c5d359');
   });
 
   test('has the exact EIP-4361 layout, line by line', () {
     expect(build().split('\n'), [
       'localhost wants you to sign in with your Ethereum account:',
-      '0xD0c3D1FaCCa4Aed6B0000000000000000000Aed6B',
+      '0xfB6916095ca1df60bB79Ce92cE3Ea74c37c5d359',
       '',
       'Sign in to Etched. This request costs no gas.',
       '',
@@ -42,7 +42,7 @@ void main() {
 
   test('chain id, nonce and URI come from the inputs', () {
     final message = builder.build(
-      address: '0xD0c3D1FaCCa4Aed6B0000000000000000000Aed6B',
+      address: '0xfB6916095ca1df60bB79Ce92cE3Ea74c37c5d359',
       chainId: 1337,
       nonce: 'zzz99999',
       issuedAt: issued,
@@ -73,7 +73,7 @@ void main() {
 
   test('custom validFor moves the expiration', () {
     final message = builder.build(
-      address: '0xD0c3D1FaCCa4Aed6B0000000000000000000Aed6B',
+      address: '0xfB6916095ca1df60bB79Ce92cE3Ea74c37c5d359',
       chainId: 11155111,
       nonce: 'abc12345',
       issuedAt: issued,
@@ -88,7 +88,7 @@ void main() {
     final local = issued.toLocal();
 
     final message = builder.build(
-      address: '0xD0c3D1FaCCa4Aed6B0000000000000000000Aed6B',
+      address: '0xfB6916095ca1df60bB79Ce92cE3Ea74c37c5d359',
       chainId: 11155111,
       nonce: 'abc12345',
       issuedAt: local,
@@ -106,7 +106,7 @@ void main() {
     );
 
     final message = custom.build(
-      address: '0xD0c3D1FaCCa4Aed6B0000000000000000000Aed6B',
+      address: '0xfB6916095ca1df60bB79Ce92cE3Ea74c37c5d359',
       chainId: 11155111,
       nonce: 'abc12345',
       issuedAt: issued,

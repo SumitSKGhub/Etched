@@ -4,7 +4,7 @@ import 'package:etched/core/result/result.dart';
 import 'package:etched/features/contract_board/data/datasources/board_data_source.dart';
 import 'package:etched/features/contract_board/data/repositories/board_repository_impl.dart';
 import 'package:etched/features/contract_board/domain/entities/board_message.dart';
-import 'package:etched/features/contract_board/domain/entities/transaction_status.dart';
+import 'package:etched/core/chain/transaction_status.dart';
 import 'package:etched/features/wallet/domain/repositories/wallet_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';

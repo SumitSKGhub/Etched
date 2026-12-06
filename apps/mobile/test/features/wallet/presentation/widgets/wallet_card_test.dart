@@ -47,7 +47,7 @@ void main() {
   testWidgets('Connected: shows full address, network and Disconnect', (
     tester,
   ) async {
-    const address = '0xD0c3D1FaCCa4Aed6B0000000000000000000Aed6B';
+    const address = '0xfB6916095ca1df60bB79Ce92cE3Ea74c37c5d359';
     await pump(
       tester,
       const WalletConnected(WalletSession(address: address, chainId: 11155111)),
@@ -63,7 +63,7 @@ void main() {
   testWidgets('Connected: copy button puts the FULL address on the clipboard', (
     tester,
   ) async {
-    const address = '0xD0c3D1FaCCa4Aed6B0000000000000000000Aed6B';
+    const address = '0xfB6916095ca1df60bB79Ce92cE3Ea74c37c5d359';
     String? copied;
     tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
       SystemChannels.platform,

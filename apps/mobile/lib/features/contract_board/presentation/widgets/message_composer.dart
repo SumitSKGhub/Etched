@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../wallet/presentation/bloc/wallet_bloc.dart';
+import '../../../wallet/presentation/bloc/wallet_state.dart';
 import '../../domain/usecases/post_message.dart';
 import '../bloc/board_bloc.dart';
 import '../bloc/board_event.dart';
@@ -30,6 +32,14 @@ class _MessageComposerState extends State<MessageComposer> {
   }
 
   int get _bytes => utf8.encode(_controller.text.trim()).length;
+
+  void _submit(BuildContext context) {
+    final wallet = context.read<WalletBloc>().state;
+    if (wallet is! WalletConnected) return;
+    context.read<BoardBloc>().add(
+      BoardMessageSubmitted(_controller.text, from: wallet.session.address),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -87,11 +97,7 @@ class _MessageComposerState extends State<MessageComposer> {
                     Padding(
                       padding: const EdgeInsets.only(top: 4),
                       child: FilledButton(
-                        onPressed: canSend
-                            ? () => context.read<BoardBloc>().add(
-                                BoardMessageSubmitted(_controller.text),
-                              )
-                            : null,
+                        onPressed: canSend ? () => _submit(context) : null,
                         child: busy
                             ? const SizedBox(
                                 width: 16,

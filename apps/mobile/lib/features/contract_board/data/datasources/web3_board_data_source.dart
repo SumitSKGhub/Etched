@@ -2,7 +2,7 @@ import 'package:wallet/wallet.dart';
 import 'package:web3dart/web3dart.dart';
 
 import '../../domain/entities/board_message.dart';
-import '../../domain/entities/transaction_status.dart';
+import '../../../../core/chain/transaction_status.dart';
 import '../message_board_abi.dart';
 import 'board_data_source.dart';
 
