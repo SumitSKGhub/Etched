@@ -18,6 +18,7 @@ class AppConfig {
     required this.siweDomain,
     required this.reownProjectId,
     required this.certificatePinningEnabled,
+    this.apiCertSha256 = '',
     this.chainId = sepoliaChainId,
   });
 
@@ -47,6 +48,10 @@ class AppConfig {
   final String siweDomain;
   final String reownProjectId;
   final bool certificatePinningEnabled;
+
+  /// SHA-256 fingerprint(s) of the API's TLS certificate, comma separated
+  /// (`--dart-define=API_CERT_SHA256=...`). Used only when pinning is on.
+  final String apiCertSha256;
   final int chainId;
 
   bool get isDev => flavor == Flavor.dev;
@@ -56,6 +61,7 @@ class AppConfig {
   List<String> get missingSecrets => [
     if (rpcUrl.isEmpty) 'RPC_URL',
     if (reownProjectId.isEmpty) 'REOWN_PROJECT_ID',
+    if (certificatePinningEnabled && apiCertSha256.isEmpty) 'API_CERT_SHA256',
   ];
 
   /// Dev: Android emulator reaches the host machine at 10.0.2.2.
@@ -83,6 +89,7 @@ class AppConfig {
     siweDomain: String.fromEnvironment('SIWE_DOMAIN'),
     reownProjectId: String.fromEnvironment('REOWN_PROJECT_ID'),
     certificatePinningEnabled: true,
+    apiCertSha256: String.fromEnvironment('API_CERT_SHA256'),
   );
 
   factory AppConfig.prod() => const AppConfig(
@@ -93,5 +100,6 @@ class AppConfig {
     siweDomain: String.fromEnvironment('SIWE_DOMAIN'),
     reownProjectId: String.fromEnvironment('REOWN_PROJECT_ID'),
     certificatePinningEnabled: true,
+    apiCertSha256: String.fromEnvironment('API_CERT_SHA256'),
   );
 }

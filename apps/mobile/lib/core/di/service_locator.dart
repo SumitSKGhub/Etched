@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:get_it/get_it.dart';
 import 'package:web3dart/web3dart.dart';
 
+import '../network/certificate_pinning.dart';
 import '../security/biometric_gate.dart';
 import '../security/local_auth_biometric_gate.dart';
 import '../security/send_guard.dart';
@@ -133,15 +134,7 @@ void setupLocator(
   // auth (SIWE login against our own API)
   sl.registerLazySingleton<TokenStore>(() => const SecureTokenStore());
   sl.registerLazySingleton<AuthRemoteDataSource>(
-    () => DioAuthRemoteDataSource(
-      Dio(
-        BaseOptions(
-          baseUrl: config.apiBaseUrl,
-          connectTimeout: const Duration(seconds: 10),
-          receiveTimeout: const Duration(seconds: 15),
-        ),
-      ),
-    ),
+    () => DioAuthRemoteDataSource(_createApiClient(config)),
   );
   sl.registerLazySingleton<AuthRepository>(
     () => AuthRepositoryImpl(
@@ -237,4 +230,24 @@ void setupLocator(
     () =>
         HistoryBloc(getHistory: sl(), refreshPending: sl(), clearHistory: sl()),
   );
+}
+
+/// Dio client for our own backend. In staging/prod it only talks HTTPS to a
+/// server whose certificate matches a pin; dev (plain HTTP to localhost)
+/// stays unpinned. RPC and wallet traffic use other clients on purpose.
+Dio _createApiClient(AppConfig config) {
+  final dio = Dio(
+    BaseOptions(
+      baseUrl: config.apiBaseUrl,
+      connectTimeout: const Duration(seconds: 10),
+      receiveTimeout: const Duration(seconds: 15),
+    ),
+  );
+  if (config.certificatePinningEnabled) {
+    if (!config.apiBaseUrl.startsWith('https://')) {
+      throw StateError('Pinned builds need an https API_BASE_URL.');
+    }
+    applyCertificatePinning(dio, CertificatePins.parse(config.apiCertSha256));
+  }
+  return dio;
 }

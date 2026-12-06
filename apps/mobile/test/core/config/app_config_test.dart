@@ -22,4 +22,10 @@ void main() {
     // Tests run without --dart-define, so both secrets are empty.
     expect(AppConfig.dev().missingSecrets, ['RPC_URL', 'REOWN_PROJECT_ID']);
   });
+
+  test('pinned flavors also require the certificate fingerprint', () {
+    expect(AppConfig.staging().missingSecrets, contains('API_CERT_SHA256'));
+    expect(AppConfig.prod().missingSecrets, contains('API_CERT_SHA256'));
+    expect(AppConfig.dev().missingSecrets, isNot(contains('API_CERT_SHA256')));
+  });
 }
