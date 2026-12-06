@@ -2,7 +2,7 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:etched/core/error/failure.dart';
 import 'package:etched/core/result/result.dart';
 import 'package:etched/features/contract_board/domain/entities/board_message.dart';
-import 'package:etched/features/contract_board/domain/entities/transaction_status.dart';
+import 'package:etched/core/chain/transaction_status.dart';
 import 'package:etched/features/contract_board/domain/usecases/get_latest_messages.dart';
 import 'package:etched/features/contract_board/domain/usecases/post_message.dart';
 import 'package:etched/features/contract_board/domain/usecases/wait_for_confirmation.dart';

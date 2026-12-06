@@ -1,6 +1,6 @@
 import '../../../../core/result/result.dart';
 import '../entities/board_message.dart';
-import '../entities/transaction_status.dart';
+import '../../../../core/chain/transaction_status.dart';
 
 abstract interface class BoardRepository {
   /// The newest [limit] messages, newest first. Free read, no wallet.

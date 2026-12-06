@@ -3,7 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/error/failure.dart';
 import '../../../../core/result/result.dart';
-import '../../domain/entities/transaction_status.dart';
+import '../../../../core/chain/transaction_status.dart';
 import '../../domain/usecases/get_latest_messages.dart';
 import '../../domain/usecases/post_message.dart';
 import '../../domain/usecases/wait_for_confirmation.dart';

@@ -1,11 +1,12 @@
 import 'package:dio/dio.dart';
 import 'package:web3dart/json_rpc.dart';
 
+import '../../../../core/chain/confirmation_poller.dart';
 import '../../../../core/error/failure.dart';
 import '../../../../core/result/result.dart';
 import '../../../wallet/domain/repositories/wallet_repository.dart';
 import '../../domain/entities/board_message.dart';
-import '../../domain/entities/transaction_status.dart';
+import '../../../../core/chain/transaction_status.dart';
 import '../../domain/repositories/board_repository.dart';
 import '../datasources/board_data_source.dart';
 
@@ -48,22 +49,15 @@ class BoardRepositoryImpl implements BoardRepository {
   @override
   Future<Result<TransactionStatus>> waitForConfirmation(
     String transactionHash,
-  ) async {
-    final deadline = DateTime.now().add(confirmationTimeout);
-    while (true) {
-      try {
-        final status = await _dataSource.getTransactionStatus(transactionHash);
-        if (status != null) return Ok(status);
-      } on Object catch (e) {
-        // A single failed poll is not fatal; keep trying until the deadline.
-        if (!DateTime.now().isBefore(deadline)) return Err(_mapRead(e));
-      }
-      if (!DateTime.now().isBefore(deadline)) {
-        return const Err(NetworkFailure('Confirmation timed out'));
-      }
-      await Future<void>.delayed(pollInterval);
-    }
-  }
+  ) =>
+      ConfirmationPoller(
+        pollInterval: pollInterval,
+        timeout: confirmationTimeout,
+      ).wait(
+        transactionHash,
+        fetchStatus: _dataSource.getTransactionStatus,
+        mapError: _mapRead,
+      );
 
   Failure _mapRead(Object e) => switch (e) {
     DioException() => const NetworkFailure('Could not reach the network'),
