@@ -17,6 +17,20 @@ void main() {
     );
   });
 
+  test('real MetaMask data: approved Sepolia + mainnet, SDK says mainnet', () {
+    // Captured from a device: session.chainId sorts "eip155:1" before
+    // "eip155:11155111" as strings, so the SDK reported mainnet.
+    expect(
+      resolveChainId(
+        expected: sepolia,
+        approvedChains: ['eip155:11155111', 'eip155:1'],
+        selectedChain: null,
+        sessionChain: 'eip155:1',
+      ),
+      sepolia,
+    );
+  });
+
   test('Sepolia approved among several chains', () {
     expect(
       resolveChainId(
