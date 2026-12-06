@@ -1,9 +1,11 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:reown_appkit/reown_appkit.dart';
 
 import '../../domain/entities/wallet_session.dart';
+import '../chain_resolver.dart';
 import 'wallet_data_source.dart';
 
 /// [WalletDataSource] backed by Reown AppKit (WalletConnect). The only file in
@@ -105,6 +107,7 @@ class ReownWalletDataSource implements WalletDataSource {
       modal.onModalError.unsubscribe(onError);
     }
 
+    _logChains(modal);
     final session = _toSession(modal);
     if (session != null) return session;
     if (failure.isCompleted) throw await failure.future;
@@ -126,11 +129,24 @@ class ReownWalletDataSource implements WalletDataSource {
   @override
   Future<WalletSession?> restoreSession() async {
     final modal = await _ensureModal();
+    _logChains(modal);
     return _toSession(modal);
   }
 
   @override
   Stream<WalletSession?> get sessionChanges => _controller.stream;
+
+  /// Debug-only: logs which chains the wallet approved, to help diagnose
+  /// "wrong network" reports. Chain ids are public, nothing sensitive.
+  void _logChains(ReownAppKitModal modal) {
+    if (!kDebugMode) return;
+    final session = modal.session;
+    debugPrint(
+      '[wallet] approved=${session?.getApprovedChains(namespace: _namespace)} '
+      'selected=${modal.selectedChain?.chainId} '
+      'sessionChain=${session?.chainId}',
+    );
+  }
 
   /// Maps the SDK session to our entity. Returns null when not connected.
   WalletSession? _toSession(ReownAppKitModal modal) {
@@ -140,13 +156,17 @@ class ReownWalletDataSource implements WalletDataSource {
     final rawAddress = session.getAddress(_namespace);
     if (rawAddress == null) return null;
 
-    final rawChain = modal.selectedChain?.chainId ?? session.chainId;
-    final parsedChain = int.tryParse(rawChain.split(':').last);
-    if (parsedChain == null) return null;
+    final resolved = resolveChainId(
+      expected: chainId,
+      approvedChains: session.getApprovedChains(namespace: _namespace) ?? [],
+      selectedChain: modal.selectedChain?.chainId,
+      sessionChain: session.chainId,
+    );
+    if (resolved == null) return null;
 
     return WalletSession(
       address: EthereumAddress.fromHex(rawAddress).eip55With0x,
-      chainId: parsedChain,
+      chainId: resolved,
     );
   }
 }
