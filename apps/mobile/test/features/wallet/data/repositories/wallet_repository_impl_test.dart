@@ -96,4 +96,34 @@ void main() {
 
     expect(repository.sessionChanges, emits(session));
   });
+
+  group('sendTransaction', () {
+    test('returns the transaction hash', () async {
+      when(() => dataSource.sendTransaction(to: '0xto', data: '0xdata'))
+          .thenAnswer((_) async => '0xhash');
+
+      final result = await repository.sendTransaction(
+        to: '0xto',
+        data: '0xdata',
+      );
+
+      expect((result as Ok<String>).value, '0xhash');
+    });
+
+    test('user rejection becomes a WalletFailure', () async {
+      when(
+        () => dataSource.sendTransaction(
+          to: any(named: 'to'),
+          data: any(named: 'data'),
+        ),
+      ).thenThrow(const WalletRequestRejectedException());
+
+      final result = await repository.sendTransaction(to: '0xto', data: '0xd');
+
+      expect(
+        (result as Err<String>).failure,
+        const WalletFailure('Request rejected in wallet'),
+      );
+    });
+  });
 }

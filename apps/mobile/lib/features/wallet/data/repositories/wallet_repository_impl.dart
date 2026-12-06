@@ -22,6 +22,12 @@ class WalletRepositoryImpl implements WalletRepository {
   @override
   Stream<WalletSession?> get sessionChanges => _dataSource.sessionChanges;
 
+  @override
+  Future<Result<String>> sendTransaction({
+    required String to,
+    required String data,
+  }) => _guard(() => _dataSource.sendTransaction(to: to, data: data));
+
   /// Runs [action] and maps every exception to a [Failure]. This is the
   /// boundary: nothing above the repository sees a raw exception.
   Future<Result<T>> _guard<T>(Future<T> Function() action) async {
@@ -31,6 +37,8 @@ class WalletRepositoryImpl implements WalletRepository {
       return const Err(WalletFailure('Connection cancelled'));
     } on WalletNotInstalledException {
       return const Err(WalletFailure('Wallet app is not installed'));
+    } on WalletRequestRejectedException {
+      return const Err(WalletFailure('Request rejected in wallet'));
     } on WalletSdkException catch (e) {
       return Err(WalletFailure(e.message));
     } on Object {

@@ -10,6 +10,11 @@ class WalletNotInstalledException implements Exception {
   const WalletNotInstalledException();
 }
 
+/// Thrown when the user rejects a request in their wallet.
+class WalletRequestRejectedException implements Exception {
+  const WalletRequestRejectedException();
+}
+
 /// Anything that goes wrong inside the wallet SDK.
 class WalletSdkException implements Exception {
   const WalletSdkException(this.message);
@@ -30,4 +35,8 @@ abstract interface class WalletDataSource {
   Future<WalletSession?> restoreSession();
 
   Stream<WalletSession?> get sessionChanges;
+
+  /// Asks the connected wallet to sign and send a transaction with no ETH
+  /// value to [to] with call data [data] (0x-hex). Returns the tx hash.
+  Future<String> sendTransaction({required String to, required String data});
 }

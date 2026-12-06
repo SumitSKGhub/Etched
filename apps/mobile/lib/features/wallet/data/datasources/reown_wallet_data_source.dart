@@ -136,6 +136,51 @@ class ReownWalletDataSource implements WalletDataSource {
   @override
   Stream<WalletSession?> get sessionChanges => _controller.stream;
 
+  @override
+  Future<String> sendTransaction({
+    required String to,
+    required String data,
+  }) async {
+    final modal = await _ensureModal();
+    final session = _toSession(modal);
+    final topic = modal.session?.topic;
+    if (session == null || topic == null) {
+      throw const WalletSdkException('Wallet is not connected');
+    }
+    if (session.chainId != chainId) {
+      throw const WalletSdkException('Wallet is on the wrong network');
+    }
+
+    try {
+      // Explicit chain: the wallet may have approved mainnet too, so never
+      // rely on its "selected" chain. Opens the wallet app for approval.
+      final result = await modal.request(
+        topic: topic,
+        chainId: _caipChain,
+        request: SessionRequestParams(
+          method: 'eth_sendTransaction',
+          params: [
+            {'from': session.address, 'to': to, 'data': data, 'value': '0x0'},
+          ],
+        ),
+      );
+      if (result is String && result.startsWith('0x')) return result;
+      throw const WalletSdkException('Wallet returned no transaction hash');
+    } on WalletSdkException {
+      rethrow;
+    } on Object catch (e) {
+      // User rejection arrives as a sign error with code 4001 / 5000.
+      final text = e.toString().toLowerCase();
+      if (text.contains('reject') ||
+          text.contains('denied') ||
+          text.contains('4001') ||
+          text.contains('5000')) {
+        throw const WalletRequestRejectedException();
+      }
+      throw WalletSdkException('Transaction request failed: $e');
+    }
+  }
+
   /// Debug-only: logs which chains the wallet approved, to help diagnose
   /// "wrong network" reports. Chain ids are public, nothing sensitive.
   void _logChains(ReownAppKitModal modal) {
