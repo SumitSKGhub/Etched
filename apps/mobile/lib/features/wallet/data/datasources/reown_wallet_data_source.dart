@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:convert';
 
+import 'package:convert/convert.dart' show hex;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:reown_appkit/reown_appkit.dart';
@@ -137,9 +139,34 @@ class ReownWalletDataSource implements WalletDataSource {
   Stream<WalletSession?> get sessionChanges => _controller.stream;
 
   @override
-  Future<String> sendTransaction({
-    required String to,
-    required String data,
+  Future<String> sendTransaction({required String to, required String data}) =>
+      _request(
+        method: 'eth_sendTransaction',
+        buildParams: (session) => [
+          {'from': session.address, 'to': to, 'data': data, 'value': '0x0'},
+        ],
+        resultName: 'transaction hash',
+      );
+
+  @override
+  Future<String> signMessage(String message) => _request(
+    method: 'personal_sign',
+    // personal_sign takes [message, signer]. The message goes as 0x-hex of its
+    // UTF-8 bytes; wallets decode it and show the readable text.
+    buildParams: (session) => [
+      '0x${hex.encode(utf8.encode(message))}',
+      session.address,
+    ],
+    resultName: 'signature',
+  );
+
+  /// Sends one signing request to the connected wallet and returns its string
+  /// result. Always pinned to our chain: the wallet may have approved mainnet
+  /// too, so we never rely on its "selected" chain.
+  Future<String> _request({
+    required String method,
+    required Object Function(WalletSession session) buildParams,
+    required String resultName,
   }) async {
     final modal = await _ensureModal();
     final session = _toSession(modal);
@@ -152,20 +179,17 @@ class ReownWalletDataSource implements WalletDataSource {
     }
 
     try {
-      // Explicit chain: the wallet may have approved mainnet too, so never
-      // rely on its "selected" chain. Opens the wallet app for approval.
+      // Opens the wallet app for approval.
       final result = await modal.request(
         topic: topic,
         chainId: _caipChain,
         request: SessionRequestParams(
-          method: 'eth_sendTransaction',
-          params: [
-            {'from': session.address, 'to': to, 'data': data, 'value': '0x0'},
-          ],
+          method: method,
+          params: buildParams(session),
         ),
       );
       if (result is String && result.startsWith('0x')) return result;
-      throw const WalletSdkException('Wallet returned no transaction hash');
+      throw WalletSdkException('Wallet returned no $resultName');
     } on WalletSdkException {
       rethrow;
     } on Object catch (e) {
@@ -177,7 +201,7 @@ class ReownWalletDataSource implements WalletDataSource {
           text.contains('5000')) {
         throw const WalletRequestRejectedException();
       }
-      throw WalletSdkException('Transaction request failed: $e');
+      throw WalletSdkException('$method failed: $e');
     }
   }
 

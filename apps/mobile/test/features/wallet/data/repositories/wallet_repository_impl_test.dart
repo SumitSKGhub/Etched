@@ -126,4 +126,27 @@ void main() {
       );
     });
   });
+
+  group('signMessage', () {
+    test('returns the signature', () async {
+      when(() => dataSource.signMessage('hello'))
+          .thenAnswer((_) async => '0xsig');
+
+      final result = await repository.signMessage('hello');
+
+      expect((result as Ok<String>).value, '0xsig');
+    });
+
+    test('user rejection becomes a WalletFailure', () async {
+      when(() => dataSource.signMessage(any()))
+          .thenThrow(const WalletRequestRejectedException());
+
+      final result = await repository.signMessage('hello');
+
+      expect(
+        (result as Err<String>).failure,
+        const WalletFailure('Request rejected in wallet'),
+      );
+    });
+  });
 }

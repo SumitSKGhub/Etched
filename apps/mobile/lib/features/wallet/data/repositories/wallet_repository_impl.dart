@@ -28,6 +28,10 @@ class WalletRepositoryImpl implements WalletRepository {
     required String data,
   }) => _guard(() => _dataSource.sendTransaction(to: to, data: data));
 
+  @override
+  Future<Result<String>> signMessage(String message) =>
+      _guard(() => _dataSource.signMessage(message));
+
   /// Runs [action] and maps every exception to a [Failure]. This is the
   /// boundary: nothing above the repository sees a raw exception.
   Future<Result<T>> _guard<T>(Future<T> Function() action) async {

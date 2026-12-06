@@ -5,6 +5,9 @@ import 'package:go_router/go_router.dart';
 import '../core/config/app_config.dart';
 import '../core/di/service_locator.dart';
 import 'router.dart';
+import '../features/auth/presentation/bloc/auth_bloc.dart';
+import '../features/auth/presentation/bloc/auth_event.dart';
+import '../features/auth/presentation/widgets/auth_card.dart';
 import '../features/token/presentation/bloc/balance_bloc.dart';
 import '../features/token/presentation/bloc/balance_event.dart';
 import '../features/token/presentation/bloc/balance_state.dart';
@@ -20,22 +23,29 @@ class HomePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final config = sl<AppConfig>();
-    return BlocProvider<BalanceBloc>(
-      create: (context) {
-        final bloc = sl<BalanceBloc>();
-        // The wallet listener below only reacts to *changes*. If the wallet is
-        // already connected when this screen is built, load right away.
-        final wallet = context.read<WalletBloc>().state;
-        if (wallet is WalletConnected) {
-          bloc.add(BalanceRequested(wallet.session.address));
-        }
-        return bloc;
-      },
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider<AuthBloc>(
+          create: (_) => sl<AuthBloc>()..add(const AuthStarted()),
+        ),
+        BlocProvider<BalanceBloc>(create: _createBalanceBloc),
+      ],
       child: Scaffold(
         appBar: AppBar(title: Text(config.appName)),
         body: const _HomeBody(),
       ),
     );
+  }
+
+  BalanceBloc _createBalanceBloc(BuildContext context) {
+    final bloc = sl<BalanceBloc>();
+    // The wallet listener below only reacts to *changes*. If the wallet is
+    // already connected when this screen is built, load right away.
+    final wallet = context.read<WalletBloc>().state;
+    if (wallet is WalletConnected) {
+      bloc.add(BalanceRequested(wallet.session.address));
+    }
+    return bloc;
   }
 }
 
@@ -53,6 +63,11 @@ class _HomeBody extends StatelessWidget {
           balance.add(BalanceRequested(wallet.session.address));
         } else {
           balance.add(const BalanceCleared());
+          // Wallet gone: forget the login on this device. Only for a real
+          // disconnect, not for a transient error or a wrong-network state.
+          if (wallet is WalletDisconnected) {
+            context.read<AuthBloc>().add(const AuthSignOutRequested());
+          }
         }
       },
       builder: (context, wallet) {
@@ -74,6 +89,11 @@ class _HomeBody extends StatelessWidget {
             children: [
               const WalletCard(),
               if (address != null) BalanceCard(address: address),
+              if (wallet is WalletConnected)
+                AuthCard(
+                  address: wallet.session.address,
+                  chainId: wallet.session.chainId,
+                ),
               if (address != null)
                 Card(
                   child: ListTile(

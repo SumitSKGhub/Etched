@@ -23,4 +23,8 @@ abstract interface class WalletRepository {
     required String to,
     required String data,
   });
+
+  /// Asks the wallet to sign [message] with `personal_sign` (no gas, no
+  /// transaction). Returns the 0x-hex signature.
+  Future<Result<String>> signMessage(String message);
 }

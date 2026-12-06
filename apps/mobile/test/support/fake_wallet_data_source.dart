@@ -17,6 +17,9 @@ class FakeWalletDataSource implements WalletDataSource {
   Stream<WalletSession?> get sessionChanges => const Stream.empty();
 
   @override
+  Future<String> signMessage(String message) => throw UnimplementedError();
+
+  @override
   Future<String> sendTransaction({required String to, required String data}) =>
       throw UnimplementedError();
 }

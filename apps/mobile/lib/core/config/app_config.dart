@@ -15,6 +15,7 @@ class AppConfig {
     required this.appName,
     required this.rpcUrl,
     required this.apiBaseUrl,
+    required this.siweDomain,
     required this.reownProjectId,
     required this.certificatePinningEnabled,
     this.chainId = sepoliaChainId,
@@ -31,6 +32,10 @@ class AppConfig {
   final String appName;
   final String rpcUrl;
   final String apiBaseUrl;
+
+  /// Domain written into the SIWE message. Must equal the API's SIWE_DOMAIN,
+  /// otherwise the server rejects the login.
+  final String siweDomain;
   final String reownProjectId;
   final bool certificatePinningEnabled;
   final int chainId;
@@ -53,6 +58,10 @@ class AppConfig {
       'API_BASE_URL',
       defaultValue: 'http://10.0.2.2:3000',
     ),
+    siweDomain: String.fromEnvironment(
+      'SIWE_DOMAIN',
+      defaultValue: 'localhost',
+    ),
     reownProjectId: String.fromEnvironment('REOWN_PROJECT_ID'),
     certificatePinningEnabled: false,
   );
@@ -62,6 +71,7 @@ class AppConfig {
     appName: 'Etched Staging',
     rpcUrl: String.fromEnvironment('RPC_URL'),
     apiBaseUrl: String.fromEnvironment('API_BASE_URL'),
+    siweDomain: String.fromEnvironment('SIWE_DOMAIN'),
     reownProjectId: String.fromEnvironment('REOWN_PROJECT_ID'),
     certificatePinningEnabled: true,
   );
@@ -71,6 +81,7 @@ class AppConfig {
     appName: 'Etched',
     rpcUrl: String.fromEnvironment('RPC_URL'),
     apiBaseUrl: String.fromEnvironment('API_BASE_URL'),
+    siweDomain: String.fromEnvironment('SIWE_DOMAIN'),
     reownProjectId: String.fromEnvironment('REOWN_PROJECT_ID'),
     certificatePinningEnabled: true,
   );
