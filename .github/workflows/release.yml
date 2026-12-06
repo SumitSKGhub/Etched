@@ -1,0 +1,105 @@
+name: Release
+
+# Runs when you push a version tag, e.g.  git tag v1.0.0 && git push origin v1.0.0
+# Builds a signed prod APK + App Bundle and attaches them to the run as
+# artifacts. Needs the repository secrets listed in docs/RELEASE.md.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.5'
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      # Same gates as the normal CI: never ship what does not pass.
+      - name: Analyze
+        run: flutter analyze
+
+      - name: Test
+        run: flutter test
+
+      - name: Restore signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          test -n "$KEYSTORE_BASE64" || { echo "ANDROID_KEYSTORE_BASE64 secret is missing"; exit 1; }
+          echo "$KEYSTORE_BASE64" | base64 --decode > android/app/upload-keystore.jks
+          {
+            echo "storePassword=$STORE_PASSWORD"
+            echo "keyPassword=$KEY_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "storeFile=upload-keystore.jks"
+          } > android/key.properties
+
+      - name: Restore Firebase config (optional)
+        env:
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
+            echo "$GOOGLE_SERVICES_JSON_BASE64" | base64 --decode > android/app/google-services.json
+          else
+            echo "No Firebase config: building with monitoring off."
+          fi
+
+      - name: Write build config
+        env:
+          RPC_URL: ${{ secrets.RPC_URL }}
+          REOWN_PROJECT_ID: ${{ secrets.REOWN_PROJECT_ID }}
+          API_BASE_URL: ${{ secrets.API_BASE_URL }}
+          SIWE_DOMAIN: ${{ secrets.SIWE_DOMAIN }}
+          API_CERT_SHA256: ${{ secrets.API_CERT_SHA256 }}
+        run: |
+          for v in RPC_URL REOWN_PROJECT_ID API_BASE_URL SIWE_DOMAIN API_CERT_SHA256; do
+            test -n "${!v}" || { echo "Secret $v is missing"; exit 1; }
+          done
+          cat > config/release.json <<JSON
+          {
+            "RPC_URL": "$RPC_URL",
+            "REOWN_PROJECT_ID": "$REOWN_PROJECT_ID",
+            "API_BASE_URL": "$API_BASE_URL",
+            "SIWE_DOMAIN": "$SIWE_DOMAIN",
+            "API_CERT_SHA256": "$API_CERT_SHA256"
+          }
+          JSON
+
+      - name: Build signed APK (prod)
+        run: >
+          flutter build apk --release --flavor prod -t lib/main_prod.dart
+          --dart-define-from-file=config/release.json
+
+      - name: Build signed App Bundle (prod)
+        run: >
+          flutter build appbundle --release --flavor prod -t lib/main_prod.dart
+          --dart-define-from-file=config/release.json
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: etched-${{ github.ref_name }}
+          path: |
+            apps/mobile/build/app/outputs/flutter-apk/app-prod-release.apk
+            apps/mobile/build/app/outputs/bundle/prodRelease/app-prod-release.aab

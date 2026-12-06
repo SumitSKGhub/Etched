@@ -99,34 +99,41 @@ class _List extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final failure = state.failure;
-    return ListView(
+    final records = state.records;
+    // Rows above the records: progress bar, offline notice, empty hint.
+    final header = <Widget>[
+      if (state.isRefreshing) const LinearProgressIndicator(),
+      if (failure != null)
+        Padding(
+          padding: const EdgeInsets.all(16),
+          child: Text(
+            '${failure.message} Showing saved history.',
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
+        ),
+      if (records.isEmpty)
+        const Padding(
+          padding: EdgeInsets.all(32),
+          child: Center(child: Text('No transactions yet.')),
+        ),
+    ];
+    // Builder: only the rows on screen are built, so a long history stays
+    // cheap.
+    return ListView.builder(
       // Always scrollable so pull-to-refresh works on short content.
       physics: const AlwaysScrollableScrollPhysics(),
-      children: [
-        if (state.isRefreshing) const LinearProgressIndicator(),
-        if (failure != null)
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(
-              '${failure.message} Showing saved history.',
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
+      itemCount: header.length + records.length,
+      itemBuilder: (context, index) {
+        if (index < header.length) return header[index];
+        final record = records[index - header.length];
+        return HistoryTile(
+          record: record,
+          onTap: () => launchUrl(
+            sepoliaTxUri(record.hash),
+            mode: LaunchMode.externalApplication,
           ),
-        if (state.records.isEmpty)
-          const Padding(
-            padding: EdgeInsets.all(32),
-            child: Center(child: Text('No transactions yet.')),
-          )
-        else
-          for (final record in state.records)
-            HistoryTile(
-              record: record,
-              onTap: () => launchUrl(
-                sepoliaTxUri(record.hash),
-                mode: LaunchMode.externalApplication,
-              ),
-            ),
-      ],
+        );
+      },
     );
   }
 }
