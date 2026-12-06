@@ -32,7 +32,10 @@ Future<void> bootstrap(AppConfig config) async {
 
   // Errors outside the framework (async code, platform channels).
   PlatformDispatcher.instance.onError = (error, stack) {
-    debugPrint('Uncaught error: $error\n$stack');
+    // Type only: an error's text can carry request details. The stack is
+    // useful while developing and is only printed in debug builds.
+    debugPrint('Uncaught error: ${error.runtimeType}');
+    if (kDebugMode) debugPrintStack(stackTrace: stack);
     // TODO(stage-8): report to Crashlytics.
     return true;
   };
