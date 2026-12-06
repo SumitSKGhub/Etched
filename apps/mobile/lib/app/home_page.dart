@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
 import '../core/config/app_config.dart';
 import '../core/di/service_locator.dart';
+import 'router.dart';
 import '../features/token/presentation/bloc/balance_bloc.dart';
 import '../features/token/presentation/bloc/balance_event.dart';
 import '../features/token/presentation/bloc/balance_state.dart';
@@ -72,6 +74,16 @@ class _HomeBody extends StatelessWidget {
             children: [
               const WalletCard(),
               if (address != null) BalanceCard(address: address),
+              if (address != null)
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.forum_outlined),
+                    title: const Text('Message board'),
+                    subtitle: const Text('Read and post on-chain messages'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.push(AppRoutes.board),
+                  ),
+                ),
             ],
           ),
         );

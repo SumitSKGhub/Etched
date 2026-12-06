@@ -3,6 +3,14 @@ import 'package:flutter/widgets.dart';
 import 'package:get_it/get_it.dart';
 import 'package:web3dart/web3dart.dart';
 
+import '../../features/contract_board/data/datasources/board_data_source.dart';
+import '../../features/contract_board/data/datasources/web3_board_data_source.dart';
+import '../../features/contract_board/data/repositories/board_repository_impl.dart';
+import '../../features/contract_board/domain/repositories/board_repository.dart';
+import '../../features/contract_board/domain/usecases/get_latest_messages.dart';
+import '../../features/contract_board/domain/usecases/post_message.dart';
+import '../../features/contract_board/domain/usecases/wait_for_confirmation.dart';
+import '../../features/contract_board/presentation/bloc/board_bloc.dart';
 import '../../features/token/presentation/bloc/balance_bloc.dart';
 import '../../features/wallet/data/datasources/reown_wallet_data_source.dart';
 import '../../features/wallet/data/datasources/wallet_data_source.dart';
@@ -79,6 +87,29 @@ void setupLocator(
       restoreWalletSession: sl(),
       watchWalletSession: sl(),
       expectedChainId: config.chainId,
+    ),
+  );
+
+  // contract board: reads via the shared Web3Client, writes via the wallet
+  sl.registerLazySingleton<BoardDataSource>(
+    () => Web3BoardDataSource(
+      client: sl(),
+      address: AppConfig.messageBoardAddress,
+    ),
+  );
+  sl.registerLazySingleton<BoardRepository>(
+    () => BoardRepositoryImpl(dataSource: sl(), wallet: sl()),
+  );
+  sl.registerLazySingleton<GetLatestMessages>(() => GetLatestMessages(sl()));
+  sl.registerLazySingleton<PostMessage>(() => PostMessage(sl()));
+  sl.registerLazySingleton<WaitForConfirmation>(
+    () => WaitForConfirmation(sl()),
+  );
+  sl.registerFactory<BoardBloc>(
+    () => BoardBloc(
+      getLatestMessages: sl(),
+      postMessage: sl(),
+      waitForConfirmation: sl(),
     ),
   );
 }
