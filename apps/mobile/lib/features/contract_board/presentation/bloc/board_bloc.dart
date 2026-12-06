@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/error/failure.dart';
 import '../../../../core/result/result.dart';
+import '../../../../core/security/send_guard.dart';
 import '../../../../core/chain/transaction_status.dart';
 import '../../../history/domain/entities/transaction_record.dart';
 import '../../../history/domain/usecases/record_transaction.dart';
@@ -20,6 +21,7 @@ class BoardBloc extends Bloc<BoardEvent, BoardState> {
     required this._waitForConfirmation,
     required this._recordTransaction,
     required this._updateStatus,
+    required this._guard,
     this._now = DateTime.now,
   }) : super(const BoardState()) {
     // restartable: a newer refresh cancels an older one still in flight.
@@ -43,6 +45,7 @@ class BoardBloc extends Bloc<BoardEvent, BoardState> {
   final WaitForConfirmation _waitForConfirmation;
   final RecordTransaction _recordTransaction;
   final UpdateTransactionStatus _updateStatus;
+  final SendGuard _guard;
   final DateTime Function() _now;
 
   Future<void> _onRefreshed(
@@ -64,6 +67,12 @@ class BoardBloc extends Bloc<BoardEvent, BoardState> {
     BoardMessageSubmitted event,
     Emitter<BoardState> emit,
   ) async {
+    final allowed = await _guard.confirm('Confirm posting your message');
+    if (allowed case Err(:final failure)) {
+      emit(state.copyWith(postStatus: PostStatus.failed, postFailure: failure));
+      return;
+    }
+
     emit(
       state.copyWith(
         postStatus: PostStatus.awaitingWallet,

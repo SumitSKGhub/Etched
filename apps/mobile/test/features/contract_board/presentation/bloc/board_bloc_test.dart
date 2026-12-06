@@ -12,6 +12,8 @@ import 'package:etched/features/contract_board/presentation/bloc/board_state.dar
 import 'package:etched/features/history/domain/entities/transaction_record.dart';
 import 'package:etched/features/history/domain/usecases/record_transaction.dart';
 import 'package:etched/features/history/domain/usecases/update_transaction_status.dart';
+import 'package:etched/core/security/biometric_gate.dart';
+import 'package:etched/core/security/send_guard.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -22,6 +24,8 @@ class MockPostMessage extends Mock implements PostMessage {}
 class MockWaitForConfirmation extends Mock implements WaitForConfirmation {}
 
 const owner = '0xfB6916095ca1df60bB79Ce92cE3Ea74c37c5d359';
+
+class MockGate extends Mock implements BiometricGate {}
 
 class MockRecordTransaction extends Mock implements RecordTransaction {}
 
@@ -49,6 +53,7 @@ void main() {
   late MockWaitForConfirmation wait;
   late MockRecordTransaction record;
   late MockUpdateStatus updateStatus;
+  late MockGate gate;
 
   setUpAll(() {
     registerFallbackValue(fallbackRecord);
@@ -61,6 +66,9 @@ void main() {
     wait = MockWaitForConfirmation();
     record = MockRecordTransaction();
     updateStatus = MockUpdateStatus();
+    gate = MockGate();
+    when(() => gate.authenticate(any()))
+        .thenAnswer((_) async => GateResult.approved);
     when(() => record(any())).thenAnswer((_) async => const Ok(null));
     when(() => updateStatus(any(), any()))
         .thenAnswer((_) async => const Ok(null));
@@ -72,6 +80,7 @@ void main() {
     waitForConfirmation: wait,
     recordTransaction: record,
     updateStatus: updateStatus,
+    guard: SendGuard(gate: gate, enabled: true),
     now: () => DateTime(2026, 12, 6),
   );
 
@@ -167,6 +176,22 @@ void main() {
       build: build,
       act: (b) => b.add(const BoardMessageSubmitted('hi', from: owner)),
       verify: (b) => expect(b.state.messages, [message]),
+    );
+
+    blocTest<BoardBloc, BoardState>(
+      'biometric denied: failed, wallet is never asked',
+      setUp: () =>
+          when(() => gate.authenticate(any()))
+              .thenAnswer((_) async => GateResult.denied),
+      build: build,
+      act: (b) => b.add(const BoardMessageSubmitted('hi', from: owner)),
+      expect: () => [
+        const BoardState(
+          postStatus: PostStatus.failed,
+          postFailure: AuthFailure('Confirmation cancelled. Nothing was sent.'),
+        ),
+      ],
+      verify: (_) => verifyNever(() => post(any())),
     );
 
     blocTest<BoardBloc, BoardState>(

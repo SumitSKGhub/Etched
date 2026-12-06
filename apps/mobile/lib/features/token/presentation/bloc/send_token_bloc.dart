@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/chain/transaction_status.dart';
 import '../../../../core/error/failure.dart';
 import '../../../../core/result/result.dart';
+import '../../../../core/security/send_guard.dart';
 import '../../../history/domain/entities/transaction_record.dart';
 import '../../../history/domain/usecases/record_transaction.dart';
 import '../../../history/domain/usecases/update_transaction_status.dart';
@@ -21,6 +22,7 @@ class SendTokenBloc extends Bloc<SendTokenEvent, SendTokenState> {
     required this._waitForConfirmation,
     required this._recordTransaction,
     required this._updateStatus,
+    required this._guard,
     this._now = DateTime.now,
   }) : super(const SendInitial()) {
     // restartable: tapping Review again replaces a review still in flight.
@@ -36,6 +38,7 @@ class SendTokenBloc extends Bloc<SendTokenEvent, SendTokenState> {
   final WaitForTokenConfirmation _waitForConfirmation;
   final RecordTransaction _recordTransaction;
   final UpdateTransactionStatus _updateStatus;
+  final SendGuard _guard;
   final DateTime Function() _now;
 
   Future<void> _onReview(
@@ -59,6 +62,16 @@ class SendTokenBloc extends Bloc<SendTokenEvent, SendTokenState> {
     final current = state;
     if (current is! SendReady) return; // only from the confirm screen
     final draft = current.draft;
+
+    // Prove the owner is holding the phone before anything is sent. The
+    // state stays on the confirm screen meanwhile; a second tap is dropped.
+    final allowed = await _guard.confirm(
+      'Confirm sending ${draft.amount.format()} ${draft.symbol}',
+    );
+    if (allowed case Err(:final failure)) {
+      emit(SendFailed(draft, failure));
+      return;
+    }
 
     emit(SendAwaitingWallet(draft));
     final sent = await _sendToken(draft);

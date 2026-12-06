@@ -16,6 +16,8 @@ import 'package:etched/features/token/presentation/bloc/send_token_state.dart';
 import 'package:etched/features/history/domain/entities/transaction_record.dart';
 import 'package:etched/features/history/domain/usecases/record_transaction.dart';
 import 'package:etched/features/history/domain/usecases/update_transaction_status.dart';
+import 'package:etched/core/security/biometric_gate.dart';
+import 'package:etched/core/security/send_guard.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -24,6 +26,8 @@ class MockPrepare extends Mock implements PrepareTransfer {}
 class MockSend extends Mock implements SendToken {}
 
 class MockWait extends Mock implements WaitForTokenConfirmation {}
+
+class MockGate extends Mock implements BiometricGate {}
 
 class MockRecordTransaction extends Mock implements RecordTransaction {}
 
@@ -64,6 +68,7 @@ void main() {
   late MockWait wait;
   late MockRecordTransaction record;
   late MockUpdateStatus updateStatus;
+  late MockGate gate;
 
   setUpAll(() {
     registerFallbackValue(draft);
@@ -78,6 +83,9 @@ void main() {
     wait = MockWait();
     record = MockRecordTransaction();
     updateStatus = MockUpdateStatus();
+    gate = MockGate();
+    when(() => gate.authenticate(any()))
+        .thenAnswer((_) async => GateResult.approved);
     when(() => record(any())).thenAnswer((_) async => const Ok(null));
     when(() => updateStatus(any(), any()))
         .thenAnswer((_) async => const Ok(null));
@@ -89,6 +97,7 @@ void main() {
     waitForConfirmation: wait,
     recordTransaction: record,
     updateStatus: updateStatus,
+    guard: SendGuard(gate: gate, enabled: true),
     now: () => DateTime(2026, 12, 6),
   );
 
@@ -163,6 +172,26 @@ void main() {
         expect(saved.summary, 'Sent 1 ETCH to 0x1111…1111');
         verify(() => updateStatus('0xh', TransactionStatus.confirmed))
             .called(1);
+      },
+    );
+
+    blocTest<SendTokenBloc, SendTokenState>(
+      'biometric denied: Failed, wallet is never asked, nothing recorded',
+      setUp: () =>
+          when(() => gate.authenticate(any()))
+              .thenAnswer((_) async => GateResult.denied),
+      build: build,
+      seed: () => SendReady(draft),
+      act: (b) => b.add(const SendConfirmed()),
+      expect: () => [
+        SendFailed(
+          draft,
+          const AuthFailure('Confirmation cancelled. Nothing was sent.'),
+        ),
+      ],
+      verify: (_) {
+        verifyNever(() => send(any()));
+        verifyNever(() => record(any()));
       },
     );
 

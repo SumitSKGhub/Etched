@@ -3,6 +3,9 @@ import 'package:flutter/widgets.dart';
 import 'package:get_it/get_it.dart';
 import 'package:web3dart/web3dart.dart';
 
+import '../security/biometric_gate.dart';
+import '../security/local_auth_biometric_gate.dart';
+import '../security/send_guard.dart';
 import '../../features/auth/data/datasources/auth_remote_data_source.dart';
 import '../../features/auth/data/repositories/auth_repository_impl.dart';
 import '../../features/auth/domain/repositories/auth_repository.dart';
@@ -120,6 +123,13 @@ void setupLocator(
     ),
   );
 
+  // security: biometric gate in front of every transaction
+  sl.registerLazySingleton<BiometricGate>(LocalAuthBiometricGate.new);
+  // TODO(stage-8): read `biometric_lock_enabled` from Remote Config.
+  sl.registerLazySingleton<SendGuard>(
+    () => SendGuard(gate: sl(), enabled: true),
+  );
+
   // auth (SIWE login against our own API)
   sl.registerLazySingleton<TokenStore>(() => const SecureTokenStore());
   sl.registerLazySingleton<AuthRemoteDataSource>(
@@ -174,6 +184,7 @@ void setupLocator(
       waitForConfirmation: sl(),
       recordTransaction: sl(),
       updateStatus: sl(),
+      guard: sl(),
     ),
   );
 
@@ -199,6 +210,7 @@ void setupLocator(
       waitForConfirmation: sl(),
       recordTransaction: sl(),
       updateStatus: sl(),
+      guard: sl(),
     ),
   );
 
