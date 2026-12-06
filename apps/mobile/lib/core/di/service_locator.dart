@@ -1,6 +1,9 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/widgets.dart';
 import 'package:get_it/get_it.dart';
+import 'package:web3dart/web3dart.dart';
 
+import '../../features/token/presentation/bloc/balance_bloc.dart';
 import '../../features/wallet/data/datasources/reown_wallet_data_source.dart';
 import '../../features/wallet/data/datasources/wallet_data_source.dart';
 import '../../features/wallet/data/repositories/wallet_repository_impl.dart';
@@ -10,7 +13,13 @@ import '../../features/wallet/domain/usecases/disconnect_wallet.dart';
 import '../../features/wallet/domain/usecases/restore_wallet_session.dart';
 import '../../features/wallet/domain/usecases/watch_wallet_session.dart';
 import '../../features/wallet/presentation/bloc/wallet_bloc.dart';
+import '../../features/token/data/datasources/balance_data_source.dart';
+import '../../features/token/data/datasources/web3_balance_data_source.dart';
+import '../../features/token/data/repositories/balance_repository_impl.dart';
+import '../../features/token/domain/repositories/balance_repository.dart';
+import '../../features/token/domain/usecases/get_eth_balance.dart';
 import '../config/app_config.dart';
+import '../network/dio_rpc_service.dart';
 
 /// The app's dependency registry, wired by hand (no code generation).
 /// This is the one place that knows which implementation backs each
@@ -22,6 +31,31 @@ void setupLocator(
   required BuildContext Function() contextProvider,
 }) {
   sl.registerSingleton<AppConfig>(config);
+
+  // blockchain reads: one Web3Client for the whole app, over Dio
+  sl.registerLazySingleton<Web3Client>(
+    () => Web3Client.custom(
+      DioRpcService(
+        config.rpcUrl,
+        Dio(
+          BaseOptions(
+            connectTimeout: const Duration(seconds: 10),
+            receiveTimeout: const Duration(seconds: 15),
+          ),
+        ),
+      ),
+    ),
+  );
+
+  // token (balance)
+  sl.registerLazySingleton<BalanceDataSource>(
+    () => Web3BalanceDataSource(sl()),
+  );
+  sl.registerLazySingleton<BalanceRepository>(
+    () => BalanceRepositoryImpl(sl()),
+  );
+  sl.registerLazySingleton<GetEthBalance>(() => GetEthBalance(sl()));
+  sl.registerFactory<BalanceBloc>(() => BalanceBloc(getEthBalance: sl()));
 
   // wallet
   sl.registerLazySingleton<WalletDataSource>(
