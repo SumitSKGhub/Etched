@@ -69,3 +69,14 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+// Firebase is optional: google-services.json is git-ignored, so a fresh
+// checkout and CI build without it (the app then runs with monitoring off).
+// With the file present (app/ or app/src/<flavor>/), enable the Firebase plugins.
+val hasFirebaseConfig =
+    file("google-services.json").exists() ||
+        fileTree("src") { include("**/google-services.json") }.files.isNotEmpty()
+if (hasFirebaseConfig) {
+    apply(plugin = "com.google.gms.google-services")
+    apply(plugin = "com.google.firebase.crashlytics")
+}

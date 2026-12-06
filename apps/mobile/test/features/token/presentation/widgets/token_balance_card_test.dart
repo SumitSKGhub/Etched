@@ -30,14 +30,22 @@ void main() {
     sent = null;
   });
 
-  Future<void> pump(WidgetTester tester, TokenBalanceState state) async {
+  Future<void> pump(
+    WidgetTester tester,
+    TokenBalanceState state, {
+    bool sendEnabled = true,
+  }) async {
     when(() => bloc.state).thenReturn(state);
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
           body: BlocProvider<TokenBalanceBloc>.value(
             value: bloc,
-            child: TokenBalanceCard(address: '0xabc', onSend: (l) => sent = l),
+            child: TokenBalanceCard(
+              address: '0xabc',
+              sendEnabled: sendEnabled,
+              onSend: (l) => sent = l,
+            ),
           ),
         ),
       ),
@@ -47,6 +55,17 @@ void main() {
   testWidgets('loading', (tester) async {
     await pump(tester, const TokenBalanceLoading());
     expect(find.textContaining('Loading token balance'), findsOneWidget);
+  });
+
+  testWidgets('send switched off remotely: Send is disabled', (tester) async {
+    await pump(tester, TokenBalanceLoaded(bal('1000000')), sendEnabled: false);
+
+    await tester.tap(find.text('Send'), warnIfMissed: false);
+    expect(sent, isNull);
+    expect(
+      tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+      isNull,
+    );
   });
 
   testWidgets('loaded: shows amount and symbol, Send passes the balance on', (

@@ -3,6 +3,10 @@ import 'package:flutter/widgets.dart';
 import 'package:get_it/get_it.dart';
 import 'package:web3dart/web3dart.dart';
 
+import '../monitoring/analytics_service.dart';
+import '../monitoring/crash_reporter.dart';
+import '../monitoring/feature_flags.dart';
+import '../monitoring/monitoring.dart';
 import '../network/certificate_pinning.dart';
 import '../security/biometric_gate.dart';
 import '../security/local_auth_biometric_gate.dart';
@@ -71,8 +75,12 @@ final GetIt sl = GetIt.instance;
 void setupLocator(
   AppConfig config, {
   required BuildContext Function() contextProvider,
+  Monitoring monitoring = const Monitoring.disabled(),
 }) {
   sl.registerSingleton<AppConfig>(config);
+  sl.registerSingleton<CrashReporter>(monitoring.crashReporter);
+  sl.registerSingleton<AnalyticsService>(monitoring.analytics);
+  sl.registerSingleton<FeatureFlags>(monitoring.flags);
 
   // blockchain reads: one Web3Client for the whole app, over Dio
   sl.registerLazySingleton<Web3Client>(
@@ -126,9 +134,12 @@ void setupLocator(
 
   // security: biometric gate in front of every transaction
   sl.registerLazySingleton<BiometricGate>(LocalAuthBiometricGate.new);
-  // TODO(stage-8): read `biometric_lock_enabled` from Remote Config.
+  // Read on every send, so a Remote Config change applies without restart.
   sl.registerLazySingleton<SendGuard>(
-    () => SendGuard(gate: sl(), enabled: true),
+    () => SendGuard(
+      gate: sl(),
+      isEnabled: () => sl<FeatureFlags>().biometricLockEnabled,
+    ),
   );
 
   // auth (SIWE login against our own API)

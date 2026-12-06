@@ -80,7 +80,7 @@ void main() {
     waitForConfirmation: wait,
     recordTransaction: record,
     updateStatus: updateStatus,
-    guard: SendGuard(gate: gate, enabled: true),
+    guard: SendGuard(gate: gate, isEnabled: () => true),
     now: () => DateTime(2026, 12, 6),
   );
 

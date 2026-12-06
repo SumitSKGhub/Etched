@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 
 import '../core/config/app_config.dart';
 import '../core/di/service_locator.dart';
+import '../core/monitoring/crash_reporter.dart';
+import '../core/monitoring/feature_flags.dart';
 import 'router.dart';
 import '../features/auth/presentation/bloc/auth_bloc.dart';
 import '../features/auth/presentation/bloc/auth_event.dart';
@@ -95,10 +97,12 @@ class _HomeBody extends StatelessWidget {
         return RefreshIndicator(
           onRefresh: () async {
             if (address == null) return;
-            final eth = context.read<BalanceBloc>()
-              ..add(BalanceRequested(address));
-            final token = context.read<TokenBalanceBloc>()
-              ..add(TokenBalanceRequested(address));
+            final eth = context.read<BalanceBloc>();
+            final token = context.read<TokenBalanceBloc>();
+            // Pick up changed remote flags (send on/off) on every refresh.
+            await sl<FeatureFlags>().refresh();
+            eth.add(BalanceRequested(address));
+            token.add(TokenBalanceRequested(address));
             // Keep the spinner until both new results arrive.
             await Future.wait([
               eth.stream.firstWhere((s) => s is! BalanceLoading),
@@ -113,9 +117,14 @@ class _HomeBody extends StatelessWidget {
               const WalletCard(),
               if (address != null) BalanceCard(address: address),
               if (address != null && AppConfig.isTokenConfigured)
-                TokenBalanceCard(
-                  address: address,
-                  onSend: (loaded) => _openSend(context, address, loaded),
+                // Rebuilds when the balance reloads (pull-to-refresh), which is
+                // also when the flag was just refreshed.
+                BlocBuilder<TokenBalanceBloc, TokenBalanceState>(
+                  builder: (context, _) => TokenBalanceCard(
+                    address: address,
+                    sendEnabled: sl<FeatureFlags>().tokenSendEnabled,
+                    onSend: (loaded) => _openSend(context, address, loaded),
+                  ),
                 ),
               if (wallet is WalletConnected)
                 AuthCard(
@@ -143,6 +152,16 @@ class _HomeBody extends StatelessWidget {
                         context.push(AppRoutes.history, extra: address),
                   ),
                 ),
+              // Dev flavor only: proves Crashlytics receives crashes.
+              if (sl<AppConfig>().isDev)
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.bug_report_outlined),
+                    title: const Text('Test crash (dev only)'),
+                    subtitle: const Text('Closes the app and reports a crash'),
+                    onTap: sl<CrashReporter>().testCrash,
+                  ),
+                ),
             ],
           ),
         );
@@ -158,6 +177,14 @@ Future<void> _openSend(
   String address,
   TokenBalanceLoaded loaded,
 ) async {
+  // Checked again at tap time: the button may have been built before the
+  // latest flag values arrived.
+  if (!sl<FeatureFlags>().tokenSendEnabled) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Sending is turned off right now.')),
+    );
+    return;
+  }
   final sent = await context.push<bool>(
     AppRoutes.send,
     extra: SendArgs(address: address, balance: loaded.balance),

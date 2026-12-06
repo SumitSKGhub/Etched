@@ -11,10 +11,14 @@ class TokenBalanceCard extends StatelessWidget {
     super.key,
     required this.address,
     required this.onSend,
+    this.sendEnabled = true,
   });
 
   final String address;
   final void Function(TokenBalanceLoaded loaded) onSend;
+
+  /// False when sending is switched off remotely (feature flag).
+  final bool sendEnabled;
 
   @override
   Widget build(BuildContext context) {
@@ -68,7 +72,7 @@ class TokenBalanceCard extends StatelessWidget {
                     ),
                   ),
                   FilledButton(
-                    onPressed: balance.amount.isZero
+                    onPressed: balance.amount.isZero || !sendEnabled
                         ? null
                         : () => onSend(TokenBalanceLoaded(balance)),
                     child: const Text('Send'),
