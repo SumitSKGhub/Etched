@@ -19,6 +19,16 @@ import '../../features/contract_board/domain/usecases/get_latest_messages.dart';
 import '../../features/contract_board/domain/usecases/post_message.dart';
 import '../../features/contract_board/domain/usecases/wait_for_confirmation.dart';
 import '../../features/contract_board/presentation/bloc/board_bloc.dart';
+import '../../features/token/data/datasources/token_data_source.dart';
+import '../../features/token/data/datasources/web3_token_data_source.dart';
+import '../../features/token/data/repositories/token_repository_impl.dart';
+import '../../features/token/domain/repositories/token_repository.dart';
+import '../../features/token/domain/usecases/get_token_balance.dart';
+import '../../features/token/domain/usecases/prepare_transfer.dart';
+import '../../features/token/domain/usecases/send_token.dart';
+import '../../features/token/domain/usecases/wait_for_token_confirmation.dart';
+import '../../features/token/presentation/bloc/send_token_bloc.dart';
+import '../../features/token/presentation/bloc/token_balance_bloc.dart';
 import '../../features/token/presentation/bloc/balance_bloc.dart';
 import '../../features/wallet/data/datasources/reown_wallet_data_source.dart';
 import '../../features/wallet/data/datasources/wallet_data_source.dart';
@@ -129,6 +139,30 @@ void setupLocator(
   sl.registerLazySingleton<SignOut>(() => SignOut(sl()));
   sl.registerFactory<AuthBloc>(
     () => AuthBloc(signIn: sl(), restoreSession: sl(), signOut: sl()),
+  );
+
+  // token (ERC-20): reads via Web3Client, sends via the wallet
+  sl.registerLazySingleton<TokenDataSource>(
+    () => Web3TokenDataSource(client: sl(), address: AppConfig.tokenAddress),
+  );
+  sl.registerLazySingleton<TokenRepository>(
+    () => TokenRepositoryImpl(dataSource: sl(), wallet: sl()),
+  );
+  sl.registerLazySingleton<GetTokenBalance>(() => GetTokenBalance(sl()));
+  sl.registerLazySingleton<PrepareTransfer>(() => PrepareTransfer(sl()));
+  sl.registerLazySingleton<SendToken>(() => SendToken(sl()));
+  sl.registerLazySingleton<WaitForTokenConfirmation>(
+    () => WaitForTokenConfirmation(sl()),
+  );
+  sl.registerFactory<TokenBalanceBloc>(
+    () => TokenBalanceBloc(getTokenBalance: sl()),
+  );
+  sl.registerFactory<SendTokenBloc>(
+    () => SendTokenBloc(
+      prepareTransfer: sl(),
+      sendToken: sl(),
+      waitForConfirmation: sl(),
+    ),
   );
 
   // contract board: reads via the shared Web3Client, writes via the wallet
