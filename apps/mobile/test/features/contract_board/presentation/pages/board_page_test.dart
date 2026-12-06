@@ -118,7 +118,8 @@ void main() {
     await tester.pump();
     await tester.tap(find.text('Post'));
 
-    verify(() => board.add(const BoardMessageSubmitted('hello'))).called(1);
+    verify(() => board.add(const BoardMessageSubmitted('hello', from: '0xaaa')))
+        .called(1);
   });
 
   testWidgets('over 280 bytes: counter shows and Post stays disabled', (

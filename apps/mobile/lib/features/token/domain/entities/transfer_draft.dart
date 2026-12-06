@@ -6,12 +6,15 @@ import 'token_amount.dart';
 /// A validated transfer waiting for the user's confirmation.
 class TransferDraft extends Equatable {
   const TransferDraft({
+    required this.from,
     required this.recipient,
     required this.amount,
     required this.symbol,
     required this.estimatedFee,
   });
 
+  /// The sending wallet address.
+  final String from;
   final String recipient;
   final TokenAmount amount;
   final String symbol;
@@ -20,5 +23,5 @@ class TransferDraft extends Equatable {
   final EthBalance estimatedFee;
 
   @override
-  List<Object?> get props => [recipient, amount, symbol, estimatedFee];
+  List<Object?> get props => [from, recipient, amount, symbol, estimatedFee];
 }

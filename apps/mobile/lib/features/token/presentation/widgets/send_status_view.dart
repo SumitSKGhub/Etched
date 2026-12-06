@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../bloc/send_token_state.dart';
-import '../utils/explorer.dart';
+import '../../../../core/chain/explorer.dart';
 
 /// Progress and outcome: waiting for the wallet, waiting for the network,
 /// success or failure.

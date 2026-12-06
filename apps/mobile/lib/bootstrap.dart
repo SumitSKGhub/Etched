@@ -2,6 +2,8 @@ import 'package:bloc/bloc.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import 'package:hive_ce_flutter/hive_ce_flutter.dart';
+
 import 'app/app.dart';
 import 'app/navigator_key.dart';
 import 'core/bloc/app_bloc_observer.dart';
@@ -34,6 +36,9 @@ Future<void> bootstrap(AppConfig config) async {
     // TODO(stage-8): report to Crashlytics.
     return true;
   };
+
+  // Local storage for the offline transaction history.
+  await Hive.initFlutter();
 
   Bloc.observer = AppBlocObserver();
   setupLocator(

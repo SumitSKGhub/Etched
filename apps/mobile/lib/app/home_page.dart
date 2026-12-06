@@ -132,6 +132,17 @@ class _HomeBody extends StatelessWidget {
                     onTap: () => context.push(AppRoutes.board),
                   ),
                 ),
+              if (address != null)
+                Card(
+                  child: ListTile(
+                    leading: const Icon(Icons.history),
+                    title: const Text('History'),
+                    subtitle: const Text('Transactions sent from this app'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () =>
+                        context.push(AppRoutes.history, extra: address),
+                  ),
+                ),
             ],
           ),
         );

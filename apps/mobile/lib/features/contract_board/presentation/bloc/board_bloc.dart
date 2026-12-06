@@ -4,6 +4,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/error/failure.dart';
 import '../../../../core/result/result.dart';
 import '../../../../core/chain/transaction_status.dart';
+import '../../../history/domain/entities/transaction_record.dart';
+import '../../../history/domain/usecases/record_transaction.dart';
+import '../../../history/domain/usecases/update_transaction_status.dart';
 import '../../domain/usecases/get_latest_messages.dart';
 import '../../domain/usecases/post_message.dart';
 import '../../domain/usecases/wait_for_confirmation.dart';
@@ -15,6 +18,9 @@ class BoardBloc extends Bloc<BoardEvent, BoardState> {
     required this._getLatestMessages,
     required this._postMessage,
     required this._waitForConfirmation,
+    required this._recordTransaction,
+    required this._updateStatus,
+    this._now = DateTime.now,
   }) : super(const BoardState()) {
     // restartable: a newer refresh cancels an older one still in flight.
     on<BoardRefreshed>(_onRefreshed, transformer: restartable());
@@ -35,6 +41,9 @@ class BoardBloc extends Bloc<BoardEvent, BoardState> {
   final GetLatestMessages _getLatestMessages;
   final PostMessage _postMessage;
   final WaitForConfirmation _waitForConfirmation;
+  final RecordTransaction _recordTransaction;
+  final UpdateTransactionStatus _updateStatus;
+  final DateTime Function() _now;
 
   Future<void> _onRefreshed(
     BoardRefreshed event,
@@ -75,6 +84,18 @@ class BoardBloc extends Bloc<BoardEvent, BoardState> {
         return;
     }
 
+    // Best effort: a storage problem must not hide a sent transaction.
+    await _recordTransaction(
+      TransactionRecord(
+        owner: event.from,
+        hash: hash,
+        type: TransactionType.boardPost,
+        summary: 'Posted "${_preview(event.text.trim())}"',
+        status: TransactionStatus.pending,
+        createdAt: _now(),
+      ),
+    );
+
     emit(
       state.copyWith(postStatus: PostStatus.confirming, transactionHash: hash),
     );
@@ -82,9 +103,11 @@ class BoardBloc extends Bloc<BoardEvent, BoardState> {
     final confirmed = await _waitForConfirmation(hash);
     switch (confirmed) {
       case Ok(value: TransactionStatus.confirmed):
+        await _updateStatus(hash, TransactionStatus.confirmed);
         emit(state.copyWith(postStatus: PostStatus.success));
         add(const BoardRefreshed());
       case Ok():
+        await _updateStatus(hash, TransactionStatus.failed);
         emit(
           state.copyWith(
             postStatus: PostStatus.failed,
@@ -97,4 +120,7 @@ class BoardBloc extends Bloc<BoardEvent, BoardState> {
         );
     }
   }
+
+  static String _preview(String text) =>
+      text.length <= 40 ? text : '${text.substring(0, 40)}…';
 }

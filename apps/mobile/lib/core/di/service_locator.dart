@@ -19,6 +19,16 @@ import '../../features/contract_board/domain/usecases/get_latest_messages.dart';
 import '../../features/contract_board/domain/usecases/post_message.dart';
 import '../../features/contract_board/domain/usecases/wait_for_confirmation.dart';
 import '../../features/contract_board/presentation/bloc/board_bloc.dart';
+import '../../features/history/data/datasources/history_local_data_source.dart';
+import '../../features/history/data/datasources/receipt_data_source.dart';
+import '../../features/history/data/repositories/history_repository_impl.dart';
+import '../../features/history/domain/repositories/history_repository.dart';
+import '../../features/history/domain/usecases/clear_history.dart';
+import '../../features/history/domain/usecases/get_history.dart';
+import '../../features/history/domain/usecases/record_transaction.dart';
+import '../../features/history/domain/usecases/refresh_pending_transactions.dart';
+import '../../features/history/domain/usecases/update_transaction_status.dart';
+import '../../features/history/presentation/bloc/history_bloc.dart';
 import '../../features/token/data/datasources/token_data_source.dart';
 import '../../features/token/data/datasources/web3_token_data_source.dart';
 import '../../features/token/data/repositories/token_repository_impl.dart';
@@ -162,6 +172,8 @@ void setupLocator(
       prepareTransfer: sl(),
       sendToken: sl(),
       waitForConfirmation: sl(),
+      recordTransaction: sl(),
+      updateStatus: sl(),
     ),
   );
 
@@ -185,6 +197,32 @@ void setupLocator(
       getLatestMessages: sl(),
       postMessage: sl(),
       waitForConfirmation: sl(),
+      recordTransaction: sl(),
+      updateStatus: sl(),
     ),
+  );
+
+  // history: saved in Hive, pending ones re-checked through the RPC client
+  sl.registerLazySingleton<HistoryLocalDataSource>(
+    () => const HiveHistoryLocalDataSource(),
+  );
+  sl.registerLazySingleton<ReceiptDataSource>(
+    () => Web3ReceiptDataSource(sl()),
+  );
+  sl.registerLazySingleton<HistoryRepository>(
+    () => HistoryRepositoryImpl(local: sl(), receipts: sl()),
+  );
+  sl.registerLazySingleton<RecordTransaction>(() => RecordTransaction(sl()));
+  sl.registerLazySingleton<UpdateTransactionStatus>(
+    () => UpdateTransactionStatus(sl()),
+  );
+  sl.registerLazySingleton<GetHistory>(() => GetHistory(sl()));
+  sl.registerLazySingleton<RefreshPendingTransactions>(
+    () => RefreshPendingTransactions(sl()),
+  );
+  sl.registerLazySingleton<ClearHistory>(() => ClearHistory(sl()));
+  sl.registerFactory<HistoryBloc>(
+    () =>
+        HistoryBloc(getHistory: sl(), refreshPending: sl(), clearHistory: sl()),
   );
 }

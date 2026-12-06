@@ -4,6 +4,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../core/chain/transaction_status.dart';
 import '../../../../core/error/failure.dart';
 import '../../../../core/result/result.dart';
+import '../../../history/domain/entities/transaction_record.dart';
+import '../../../history/domain/usecases/record_transaction.dart';
+import '../../../history/domain/usecases/update_transaction_status.dart';
+import '../../../wallet/presentation/utils/format.dart';
 import '../../domain/usecases/prepare_transfer.dart';
 import '../../domain/usecases/send_token.dart';
 import '../../domain/usecases/wait_for_token_confirmation.dart';
@@ -15,6 +19,9 @@ class SendTokenBloc extends Bloc<SendTokenEvent, SendTokenState> {
     required this._prepareTransfer,
     required this._sendToken,
     required this._waitForConfirmation,
+    required this._recordTransaction,
+    required this._updateStatus,
+    this._now = DateTime.now,
   }) : super(const SendInitial()) {
     // restartable: tapping Review again replaces a review still in flight.
     on<SendReviewRequested>(_onReview, transformer: restartable());
@@ -27,6 +34,9 @@ class SendTokenBloc extends Bloc<SendTokenEvent, SendTokenState> {
   final PrepareTransfer _prepareTransfer;
   final SendToken _sendToken;
   final WaitForTokenConfirmation _waitForConfirmation;
+  final RecordTransaction _recordTransaction;
+  final UpdateTransactionStatus _updateStatus;
+  final DateTime Function() _now;
 
   Future<void> _onReview(
     SendReviewRequested event,
@@ -61,12 +71,30 @@ class SendTokenBloc extends Bloc<SendTokenEvent, SendTokenState> {
         return;
     }
 
+    // Save it right away as pending: if the app is killed while waiting,
+    // History can re-check it later. Saving is best effort; a storage
+    // problem must not hide a transaction that was really sent.
+    await _recordTransaction(
+      TransactionRecord(
+        owner: draft.from,
+        hash: hash,
+        type: TransactionType.tokenTransfer,
+        summary:
+            'Sent ${draft.amount.format()} ${draft.symbol} '
+            'to ${shortAddress(draft.recipient)}',
+        status: TransactionStatus.pending,
+        createdAt: _now(),
+      ),
+    );
+
     emit(SendConfirming(draft, hash));
     final confirmed = await _waitForConfirmation(hash);
     switch (confirmed) {
       case Ok(value: TransactionStatus.confirmed):
+        await _updateStatus(hash, TransactionStatus.confirmed);
         emit(SendSucceeded(draft, hash));
       case Ok():
+        await _updateStatus(hash, TransactionStatus.failed);
         emit(
           SendFailed(
             draft,

@@ -26,6 +26,7 @@ final balance = TokenBalance(
 );
 
 final draft = TransferDraft(
+  from: '0xfB6916095ca1df60bB79Ce92cE3Ea74c37c5d359',
   recipient: other,
   amount: TokenAmount.parse('1.5', 18)!,
   symbol: 'ETCH',

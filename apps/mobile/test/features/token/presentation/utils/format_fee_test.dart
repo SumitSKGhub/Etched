@@ -1,6 +1,6 @@
 import 'package:etched/features/token/domain/entities/eth_balance.dart';
 import 'package:etched/features/token/presentation/utils/format_fee.dart';
-import 'package:etched/features/token/presentation/utils/explorer.dart';
+import 'package:etched/core/chain/explorer.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {

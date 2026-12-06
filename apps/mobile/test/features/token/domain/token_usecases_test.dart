@@ -169,6 +169,7 @@ void main() {
 
   test('SendToken sends exactly the draft the user confirmed', () async {
     final draft = TransferDraft(
+      from: '0xfB6916095ca1df60bB79Ce92cE3Ea74c37c5d359',
       recipient: other,
       amount: TokenAmount.parse('2', 18)!,
       symbol: 'ETCH',

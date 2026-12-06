@@ -55,6 +55,7 @@ class PrepareTransfer {
     return fee.when(
       ok: (fee) => Ok(
         TransferDraft(
+          from: from,
           recipient: to,
           amount: amount,
           symbol: balance.info.symbol,

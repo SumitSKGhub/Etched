@@ -9,6 +9,9 @@ import 'package:etched/features/contract_board/domain/usecases/wait_for_confirma
 import 'package:etched/features/contract_board/presentation/bloc/board_bloc.dart';
 import 'package:etched/features/contract_board/presentation/bloc/board_event.dart';
 import 'package:etched/features/contract_board/presentation/bloc/board_state.dart';
+import 'package:etched/features/history/domain/entities/transaction_record.dart';
+import 'package:etched/features/history/domain/usecases/record_transaction.dart';
+import 'package:etched/features/history/domain/usecases/update_transaction_status.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -17,6 +20,21 @@ class MockGetLatestMessages extends Mock implements GetLatestMessages {}
 class MockPostMessage extends Mock implements PostMessage {}
 
 class MockWaitForConfirmation extends Mock implements WaitForConfirmation {}
+
+const owner = '0xfB6916095ca1df60bB79Ce92cE3Ea74c37c5d359';
+
+class MockRecordTransaction extends Mock implements RecordTransaction {}
+
+class MockUpdateStatus extends Mock implements UpdateTransactionStatus {}
+
+final fallbackRecord = TransactionRecord(
+  owner: owner,
+  hash: '0x1',
+  type: TransactionType.boardPost,
+  summary: '',
+  status: TransactionStatus.pending,
+  createdAt: DateTime(2026),
+);
 
 final message = BoardMessage(
   id: 0,
@@ -29,17 +47,32 @@ void main() {
   late MockGetLatestMessages getLatest;
   late MockPostMessage post;
   late MockWaitForConfirmation wait;
+  late MockRecordTransaction record;
+  late MockUpdateStatus updateStatus;
+
+  setUpAll(() {
+    registerFallbackValue(fallbackRecord);
+    registerFallbackValue(TransactionStatus.pending);
+  });
 
   setUp(() {
     getLatest = MockGetLatestMessages();
     post = MockPostMessage();
     wait = MockWaitForConfirmation();
+    record = MockRecordTransaction();
+    updateStatus = MockUpdateStatus();
+    when(() => record(any())).thenAnswer((_) async => const Ok(null));
+    when(() => updateStatus(any(), any()))
+        .thenAnswer((_) async => const Ok(null));
   });
 
   BoardBloc build() => BoardBloc(
     getLatestMessages: getLatest,
     postMessage: post,
     waitForConfirmation: wait,
+    recordTransaction: record,
+    updateStatus: updateStatus,
+    now: () => DateTime(2026, 12, 6),
   );
 
   group('BoardRefreshed', () {
@@ -83,7 +116,7 @@ void main() {
         when(() => getLatest()).thenAnswer((_) async => Ok([message]));
       },
       build: build,
-      act: (b) => b.add(const BoardMessageSubmitted('hi')),
+      act: (b) => b.add(const BoardMessageSubmitted('hi', from: owner)),
       expect: () => [
         const BoardState(postStatus: PostStatus.awaitingWallet),
         const BoardState(
@@ -105,7 +138,35 @@ void main() {
           messages: [message],
         ),
       ],
-      verify: (_) => verify(() => wait('0xh')).called(1),
+      verify: (_) {
+        verify(() => wait('0xh')).called(1);
+        // saved as pending first, then marked confirmed
+        final saved =
+            verify(() => record(captureAny())).captured.single
+                as TransactionRecord;
+        expect(saved.hash, '0xh');
+        expect(saved.owner, owner);
+        expect(saved.type, TransactionType.boardPost);
+        expect(saved.status, TransactionStatus.pending);
+        expect(saved.summary, 'Posted "hi"');
+        verify(() => updateStatus('0xh', TransactionStatus.confirmed))
+            .called(1);
+      },
+    );
+
+    blocTest<BoardBloc, BoardState>(
+      'a history storage failure does not stop the post flow',
+      setUp: () {
+        when(() => post('hi')).thenAnswer((_) async => const Ok('0xh'));
+        when(() => record(any()))
+            .thenAnswer((_) async => const Err(StorageFailure('disk full')));
+        when(() => wait('0xh'))
+            .thenAnswer((_) async => const Ok(TransactionStatus.confirmed));
+        when(() => getLatest()).thenAnswer((_) async => Ok([message]));
+      },
+      build: build,
+      act: (b) => b.add(const BoardMessageSubmitted('hi', from: owner)),
+      verify: (b) => expect(b.state.messages, [message]),
     );
 
     blocTest<BoardBloc, BoardState>(
@@ -114,7 +175,7 @@ void main() {
         (_) async => const Err(WalletFailure('Request rejected in wallet')),
       ),
       build: build,
-      act: (b) => b.add(const BoardMessageSubmitted('hi')),
+      act: (b) => b.add(const BoardMessageSubmitted('hi', from: owner)),
       expect: () => [
         const BoardState(postStatus: PostStatus.awaitingWallet),
         const BoardState(
@@ -133,7 +194,7 @@ void main() {
             .thenAnswer((_) async => const Ok(TransactionStatus.failed));
       },
       build: build,
-      act: (b) => b.add(const BoardMessageSubmitted('hi')),
+      act: (b) => b.add(const BoardMessageSubmitted('hi', from: owner)),
       expect: () => [
         const BoardState(postStatus: PostStatus.awaitingWallet),
         const BoardState(
@@ -158,7 +219,7 @@ void main() {
         );
       },
       build: build,
-      act: (b) => b.add(const BoardMessageSubmitted('hi')),
+      act: (b) => b.add(const BoardMessageSubmitted('hi', from: owner)),
       skip: 2,
       expect: () => [
         const BoardState(
@@ -180,8 +241,8 @@ void main() {
       build: build,
       act: (b) {
         b
-          ..add(const BoardMessageSubmitted('hi'))
-          ..add(const BoardMessageSubmitted('hi'));
+          ..add(const BoardMessageSubmitted('hi', from: owner))
+          ..add(const BoardMessageSubmitted('hi', from: owner));
       },
       wait: const Duration(milliseconds: 60),
       verify: (_) => verify(() => post('hi')).called(1),
