@@ -29,3 +29,4 @@ apps/api/coverage/
 # Per-flavor build secrets (dart-define files). Keep example.json only.
 apps/mobile/config/*.json
 !apps/mobile/config/example.json
+*.tsbuildinfo

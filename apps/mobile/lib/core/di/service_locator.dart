@@ -3,6 +3,14 @@ import 'package:flutter/widgets.dart';
 import 'package:get_it/get_it.dart';
 import 'package:web3dart/web3dart.dart';
 
+import '../../features/auth/data/datasources/auth_remote_data_source.dart';
+import '../../features/auth/data/repositories/auth_repository_impl.dart';
+import '../../features/auth/domain/repositories/auth_repository.dart';
+import '../../features/auth/domain/siwe_message_builder.dart';
+import '../../features/auth/domain/usecases/restore_auth_session.dart';
+import '../../features/auth/domain/usecases/sign_in_with_ethereum.dart';
+import '../../features/auth/domain/usecases/sign_out.dart';
+import '../../features/auth/presentation/bloc/auth_bloc.dart';
 import '../../features/contract_board/data/datasources/board_data_source.dart';
 import '../../features/contract_board/data/datasources/web3_board_data_source.dart';
 import '../../features/contract_board/data/repositories/board_repository_impl.dart';
@@ -28,6 +36,8 @@ import '../../features/token/domain/repositories/balance_repository.dart';
 import '../../features/token/domain/usecases/get_eth_balance.dart';
 import '../config/app_config.dart';
 import '../network/dio_rpc_service.dart';
+import '../security/secure_token_store.dart';
+import '../security/token_store.dart';
 
 /// The app's dependency registry, wired by hand (no code generation).
 /// This is the one place that knows which implementation backs each
@@ -88,6 +98,37 @@ void setupLocator(
       watchWalletSession: sl(),
       expectedChainId: config.chainId,
     ),
+  );
+
+  // auth (SIWE login against our own API)
+  sl.registerLazySingleton<TokenStore>(() => const SecureTokenStore());
+  sl.registerLazySingleton<AuthRemoteDataSource>(
+    () => DioAuthRemoteDataSource(
+      Dio(
+        BaseOptions(
+          baseUrl: config.apiBaseUrl,
+          connectTimeout: const Duration(seconds: 10),
+          receiveTimeout: const Duration(seconds: 15),
+        ),
+      ),
+    ),
+  );
+  sl.registerLazySingleton<AuthRepository>(
+    () => AuthRepositoryImpl(
+      remote: sl(),
+      tokenStore: sl(),
+      wallet: sl(),
+      messageBuilder: SiweMessageBuilder(
+        domain: config.siweDomain,
+        uri: config.apiBaseUrl,
+      ),
+    ),
+  );
+  sl.registerLazySingleton<SignInWithEthereum>(() => SignInWithEthereum(sl()));
+  sl.registerLazySingleton<RestoreAuthSession>(() => RestoreAuthSession(sl()));
+  sl.registerLazySingleton<SignOut>(() => SignOut(sl()));
+  sl.registerFactory<AuthBloc>(
+    () => AuthBloc(signIn: sl(), restoreSession: sl(), signOut: sl()),
   );
 
   // contract board: reads via the shared Web3Client, writes via the wallet

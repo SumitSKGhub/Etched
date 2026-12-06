@@ -39,4 +39,8 @@ abstract interface class WalletDataSource {
   /// Asks the connected wallet to sign and send a transaction with no ETH
   /// value to [to] with call data [data] (0x-hex). Returns the tx hash.
   Future<String> sendTransaction({required String to, required String data});
+
+  /// Asks the connected wallet to sign [message] (EIP-191 `personal_sign`).
+  /// Costs no gas and sends nothing on-chain. Returns the 0x-hex signature.
+  Future<String> signMessage(String message);
 }
