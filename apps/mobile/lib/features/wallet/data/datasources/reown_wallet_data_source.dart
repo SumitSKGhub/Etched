@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:reown_appkit/reown_appkit.dart';
 
@@ -127,32 +126,7 @@ class ReownWalletDataSource implements WalletDataSource {
   @override
   Future<WalletSession?> restoreSession() async {
     final modal = await _ensureModal();
-    final session = _toSession(modal);
-    if (session != null && kDebugMode) unawaited(_probeSession(modal));
-    return session;
-  }
-
-  /// Debug-only diagnostic: asks the wallet whether the restored session is
-  /// still alive and logs the outcome. Does NOT change app state. Used to
-  /// learn how a stale session behaves before deciding on a real fix.
-  Future<void> _probeSession(ReownAppKitModal modal) async {
-    final topic = modal.session?.topic;
-    if (topic == null) return;
-    final stopwatch = Stopwatch()..start();
-    try {
-      await modal.appKit!
-          .ping(topic: topic)
-          .timeout(const Duration(seconds: 15));
-      debugPrint(
-        '[wallet] session ping OK in ${stopwatch.elapsedMilliseconds} ms',
-      );
-    } on TimeoutException {
-      debugPrint(
-        '[wallet] session ping TIMEOUT (wallet did not answer in 15s)',
-      );
-    } on Object catch (e) {
-      debugPrint('[wallet] session ping FAILED: ${e.runtimeType}');
-    }
+    return _toSession(modal);
   }
 
   @override
