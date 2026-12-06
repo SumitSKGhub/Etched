@@ -1,0 +1,32 @@
+{
+    // Run from the Run and Debug panel. cwd is the Flutter app; paths below are
+    // relative to apps/mobile. Secrets come from config/dev.json (git-ignored).
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Etched dev",
+            "cwd": "apps/mobile",
+            "request": "launch",
+            "type": "dart",
+            "program": "lib/main_dev.dart",
+            "args": [
+                "--flavor",
+                "dev",
+                "--dart-define-from-file=config/dev.json"
+            ]
+        },
+        {
+            "name": "Etched dev (profile mode)",
+            "cwd": "apps/mobile",
+            "request": "launch",
+            "type": "dart",
+            "flutterMode": "profile",
+            "program": "lib/main_dev.dart",
+            "args": [
+                "--flavor",
+                "dev",
+                "--dart-define-from-file=config/dev.json"
+            ]
+        }
+    ]
+}

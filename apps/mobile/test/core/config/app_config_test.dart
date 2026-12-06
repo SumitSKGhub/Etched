@@ -17,4 +17,9 @@ void main() {
   test('dev API defaults to the Android emulator host address', () {
     expect(AppConfig.dev().apiBaseUrl, 'http://10.0.2.2:3000');
   });
+
+  test('missingSecrets lists every empty required define', () {
+    // Tests run without --dart-define, so both secrets are empty.
+    expect(AppConfig.dev().missingSecrets, ['RPC_URL', 'REOWN_PROJECT_ID']);
+  });
 }
