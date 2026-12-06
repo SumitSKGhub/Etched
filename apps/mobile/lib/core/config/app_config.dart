@@ -28,6 +28,15 @@ class AppConfig {
   static const String messageBoardAddress =
       '0xbe67Ff625Fe6319d17ed12D6Dc39eE3b7aB7D7a5';
 
+  /// EtchedToken (ETCH) on Sepolia. Public, not a secret. Zero until deployed.
+  static const String tokenAddress =
+      '0x0000000000000000000000000000000000000000';
+
+  static const String _zero = '0x0000000000000000000000000000000000000000';
+
+  /// False until the token contract address is filled in above.
+  static bool get isTokenConfigured => tokenAddress != _zero;
+
   final Flavor flavor;
   final String appName;
   final String rpcUrl;
